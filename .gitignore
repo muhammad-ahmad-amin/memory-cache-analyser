@@ -1,0 +1,29 @@
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# C++ / Pin build & trace artifacts
+*.o
+*.so
+*.trace
+*.map
+backend/simulator/memprof_sim
+backend/simulator/test_simulator
+backend/pintool/obj-intel64/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
