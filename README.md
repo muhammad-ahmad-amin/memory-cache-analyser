@@ -27,10 +27,3 @@ A lightweight Mini-Cachegrind that instruments C/C++ binaries using **Intel Pin*
 ## Deployment
 - **Backend (Render):** Deploy using `render.yaml` / `backend/Dockerfile`.
 - **Frontend (Vercel):** Set Root Directory to `frontend` and environment variable `VITE_API_URL` to your Render backend URL.
-
-## Clean Uninstall (Leave Zero Trace)
-```bash
-docker compose down --rmi all --volumes
-docker builder prune -f
-```
-Then delete this project folder.
