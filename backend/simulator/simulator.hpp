@@ -59,6 +59,10 @@ struct VisualEvent {
     uint32_t set_index = 0;
     uint32_t way_index = 0;
     bool evicted = false;
+    bool ifetch_hit = true;
+    bool itlb_hit = true;
+    uint64_t stall_cycles = 0;
+    std::string hazard = "NONE";
 };
 
 class Simulator {
@@ -99,6 +103,10 @@ private:
     uint64_t cache_stalls_ = 0;
     uint64_t tlb_stalls_ = 0;
     uint64_t branch_stalls_ = 0;
+    bool last_ifetch_hit_ = true;
+    bool last_itlb_hit_ = true;
+    uint64_t last_read_line_ = 0;
+    bool prev_was_read_ = false;
 
     void handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bool is_write);
     void handle_ifetch(uint64_t ip, uint32_t size);
