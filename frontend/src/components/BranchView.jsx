@@ -1,6 +1,7 @@
 import React from "react";
+import BranchPredictorDiagram from "./BranchPredictorDiagram";
 
-export default function BranchView({ branch, hotspots, lineStats }) {
+export default function BranchView({ branch, hotspots, lineStats, config }) {
   if (!branch) return null;
   const total = branch.total || 1;
   const takenPct = (branch.taken / total) * 100;
@@ -13,6 +14,8 @@ export default function BranchView({ branch, hotspots, lineStats }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <BranchPredictorDiagram branch={branch} config={config} />
+
       <div className="card">
         <h3>Branch Outcome Distribution</h3>
         <div
