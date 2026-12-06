@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 
 function CacheCard({ title, data }) {
   if (!data) return null;
@@ -70,35 +71,62 @@ export default function SummaryCards({ summary }) {
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3>Estimated Stall Cycles Breakdown ({totalStalls.toLocaleString()} cycles)</h3>
         <div
           style={{
             display: "flex",
-            height: 14,
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 8,
+          }}
+        >
+          <h3 style={{ margin: 0 }}>
+            Cycle Stall &amp; Backlog Waterfall ({totalStalls.toLocaleString()} cycles)
+          </h3>
+          {(() => {
+            const top =
+              stalls.cache >= stalls.tlb && stalls.cache >= stalls.branch
+                ? { name: "Cache Latency", val: stalls.cache, cls: "miss" }
+                : stalls.branch >= stalls.tlb
+                ? { name: "Branch Mispredicts", val: stalls.branch, cls: "warn" }
+                : { name: "TLB Page Walks", val: stalls.tlb, cls: "warn" };
+            const pct = ((top.val / totalStalls) * 100).toFixed(1);
+            return (
+              <span className={`pill ${top.cls}`}>
+                Primary Bottleneck: {top.name} ({pct}%)
+              </span>
+            );
+          })()}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            height: 16,
             borderRadius: 8,
             overflow: "hidden",
             background: "#e2e8f0",
           }}
         >
-          <div
-            style={{
-              width: `${(stalls.cache / totalStalls) * 100}%`,
-              background: "#38bdf8",
-            }}
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${(stalls.cache / totalStalls) * 100}%` }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            style={{ background: "#0284c7" }}
             title={`Cache Stalls: ${stalls.cache}`}
           />
-          <div
-            style={{
-              width: `${(stalls.tlb / totalStalls) * 100}%`,
-              background: "#a78bfa",
-            }}
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${(stalls.tlb / totalStalls) * 100}%` }}
+            transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
+            style={{ background: "#7c3aed" }}
             title={`TLB Stalls: ${stalls.tlb}`}
           />
-          <div
-            style={{
-              width: `${(stalls.branch / totalStalls) * 100}%`,
-              background: "#f59e0b",
-            }}
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${(stalls.branch / totalStalls) * 100}%` }}
+            transition={{ duration: 0.45, delay: 0.16, ease: "easeOut" }}
+            style={{ background: "#d97706" }}
             title={`Branch Stalls: ${stalls.branch}`}
           />
         </div>
@@ -107,22 +135,22 @@ export default function SummaryCards({ summary }) {
             display: "flex",
             gap: 18,
             fontSize: "0.78rem",
-            color: "#94a3b8",
+            color: "#475569",
             marginTop: 8,
             flexWrap: "wrap",
           }}
         >
           <span>
-            <strong style={{ color: "#38bdf8" }}>● Cache:</strong>{" "}
-            {stalls.cache.toLocaleString()} cyc
+            <strong style={{ color: "#0284c7" }}>● Cache:</strong>{" "}
+            {stalls.cache.toLocaleString()} cyc ({((stalls.cache / totalStalls) * 100).toFixed(1)}%)
           </span>
           <span>
-            <strong style={{ color: "#a78bfa" }}>● TLB:</strong>{" "}
-            {stalls.tlb.toLocaleString()} cyc
+            <strong style={{ color: "#7c3aed" }}>● TLB:</strong>{" "}
+            {stalls.tlb.toLocaleString()} cyc ({((stalls.tlb / totalStalls) * 100).toFixed(1)}%)
           </span>
           <span>
-            <strong style={{ color: "#f59e0b" }}>● Branch Mispredict:</strong>{" "}
-            {stalls.branch.toLocaleString()} cyc
+            <strong style={{ color: "#d97706" }}>● Branch Mispredict:</strong>{" "}
+            {stalls.branch.toLocaleString()} cyc ({((stalls.branch / totalStalls) * 100).toFixed(1)}%)
           </span>
         </div>
       </div>

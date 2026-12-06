@@ -171,6 +171,10 @@ int main(int argc, char** argv) {
                   << ",\"evicted\":" << (e.evicted ? "true" : "false")
                   << ",\"taken\":" << (e.branch_taken ? "true" : "false")
                   << ",\"bp_ok\":" << (e.branch_correct ? "true" : "false")
+                  << ",\"ifetch_hit\":" << (e.ifetch_hit ? "true" : "false")
+                  << ",\"itlb_hit\":" << (e.itlb_hit ? "true" : "false")
+                  << ",\"stall_cycles\":" << e.stall_cycles
+                  << ",\"hazard\":\"" << e.hazard << "\""
                   << "}" << (i + 1 < evs.size() ? "," : "") << "\n";
     }
     std::cout << "  ]\n";

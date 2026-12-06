@@ -1,7 +1,7 @@
 import React from "react";
 import { Lightbulb } from "lucide-react";
 
-export default function AnnotatedCodeView({ code, lineStats, activeLine }) {
+export default function AnnotatedCodeView({ code, lineStats, activeLine, onSelectLine }) {
   const lines = code.split("\n");
   const maxStalls = Math.max(
     1,
@@ -10,7 +10,12 @@ export default function AnnotatedCodeView({ code, lineStats, activeLine }) {
 
   return (
     <div className="card" style={{ overflowX: "auto" }}>
-      <h3>Exact Source Line Attribution</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+        <h3 style={{ margin: 0 }}>Exact Source Line Attribution</h3>
+        <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+          Click any profiled line to animate it in Visual Cache &amp; Memory
+        </span>
+      </div>
       <table className="annotated-table">
         <thead>
           <tr>
@@ -32,7 +37,10 @@ export default function AnnotatedCodeView({ code, lineStats, activeLine }) {
             return (
               <React.Fragment key={lineNo}>
                 <tr
+                  onClick={() => onSelectLine && onSelectLine(lineNo)}
+                  title={st ? `Click to inspect Line ${lineNo} in Visual Cache & Memory` : undefined}
                   style={{
+                    cursor: onSelectLine ? "pointer" : "default",
                     backgroundColor: isActive
                       ? "rgba(56, 189, 248, 0.18)"
                       : heat > 0.02

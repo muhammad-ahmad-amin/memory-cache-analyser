@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Cpu, Code2, Activity, GitBranch, ArrowLeft } from "lucide-react";
 import { fetchBenchmarks, fetchHealth, runAnalysis, runWhatIf } from "./api";
 import HomePage from "./components/HomePage";
@@ -60,6 +61,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("source");
   const [activeLine, setActiveLine] = useState(null);
+  const [jumpToLine, setJumpToLine] = useState(null);
 
   useEffect(() => {
     fetchHealth()
@@ -237,28 +239,47 @@ export default function App() {
                 </button>
               </div>
 
-              {tab === "source" && (
-                <AnnotatedCodeView
-                  code={code}
-                  lineStats={result.line_stats}
-                  activeLine={activeLine}
-                />
-              )}
-              {tab === "cache" && (
-                <CacheVisualizer
-                  l1dSets={result.l1d_sets}
-                  l1dSetMisses={result.l1d_set_misses}
-                  visualEvents={result.visual_events}
-                  onActiveLineChange={setActiveLine}
-                />
-              )}
-              {tab === "branch" && (
-                <BranchView
-                  branch={result.summary.branch}
-                  hotspots={result.hotspots}
-                  lineStats={result.line_stats}
-                />
-              )}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={tab}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  {tab === "source" && (
+                    <AnnotatedCodeView
+                      code={code}
+                      lineStats={result.line_stats}
+                      activeLine={activeLine}
+                      onSelectLine={(lineNo) => {
+                        setActiveLine(lineNo);
+                        setJumpToLine({ line: lineNo, ts: Date.now() });
+                        setTab("cache");
+                      }}
+                    />
+                  )}
+                  {tab === "cache" && (
+                    <CacheVisualizer
+                      l1dSets={result.l1d_sets}
+                      l1dSetMisses={result.l1d_set_misses}
+                      visualEvents={result.visual_events}
+                      caches={result.summary?.caches}
+                      config={config}
+                      jumpToLine={jumpToLine}
+                      onActiveLineChange={setActiveLine}
+                    />
+                  )}
+                  {tab === "branch" && (
+                    <BranchView
+                      branch={result.summary.branch}
+                      hotspots={result.hotspots}
+                      lineStats={result.line_stats}
+                      config={config}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </>
           )}
         </div>

@@ -27,18 +27,21 @@ void Simulator::handle_ifetch(uint64_t ip, uint32_t size) {
     auto& st = ip_stats_[ip];
 
     bool itlb_hit = itlb_.access(ip);
+    last_itlb_hit_ = itlb_hit;
     if (!itlb_hit) {
         ++st.itlb_misses;
         st.stall_cycles += cfg_.latency.tlb_miss;
         tlb_stalls_ += cfg_.latency.tlb_miss;
     }
 
+    bool all_ifetch_hit = true;
     for (uint64_t line = start_line; line <= end_line; ++line) {
         uint64_t line_addr = line * line_size;
         AccessResult r1 = l1i_.access(line_addr, false);
         if (r1.hit) {
             ++st.ifetch_hits;
         } else {
+            all_ifetch_hit = false;
             ++st.ifetch_misses;
             uint64_t penalty = cfg_.latency.l2_hit;
             AccessResult r2 = l2_.access(line_addr, false);
@@ -56,6 +59,7 @@ void Simulator::handle_ifetch(uint64_t ip, uint32_t size) {
             cache_stalls_ += penalty;
         }
     }
+    last_ifetch_hit_ = all_ifetch_hit;
 }
 
 void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bool is_write) {
@@ -66,10 +70,12 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
     auto& st = ip_stats_[ip];
 
     bool dtlb_hit = dtlb_.access(addr);
+    uint64_t ev_stalls = 0;
     if (!dtlb_hit) {
         ++st.dtlb_misses;
         st.stall_cycles += cfg_.latency.tlb_miss;
         tlb_stalls_ += cfg_.latency.tlb_miss;
+        ev_stalls += cfg_.latency.tlb_miss;
     }
 
     for (uint64_t line = start_line; line <= end_line; ++line) {
@@ -97,6 +103,7 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
             }
             st.stall_cycles += penalty;
             cache_stalls_ += penalty;
+            if (line == start_line) ev_stalls += penalty;
         }
 
         if (line == start_line) {
@@ -112,6 +119,24 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
             ev.set_index = r1.set_index;
             ev.way_index = r1.way_index;
             ev.evicted = r1.evicted;
+            ev.ifetch_hit = last_ifetch_hit_;
+            ev.itlb_hit = last_itlb_hit_;
+            ev.stall_cycles = ev_stalls;
+            if (!r1.hit) {
+                ev.hazard = "MEM_STALL";
+            } else if (!dtlb_hit) {
+                ev.hazard = "TLB_STALL";
+            } else if (prev_was_read_ && line_addr == last_read_line_) {
+                ev.hazard = "RAW_FORWARD";
+            } else {
+                ev.hazard = "NONE";
+            }
+            if (!is_write) {
+                last_read_line_ = line_addr;
+                prev_was_read_ = true;
+            } else {
+                prev_was_read_ = false;
+            }
             record_visual_event(ev);
         }
     }
@@ -123,10 +148,12 @@ void Simulator::handle_branch(uint64_t ip, uint64_t target, bool taken) {
     if (taken) ++st.branch_taken;
 
     bool correct = bp_.predict_and_update(ip, taken);
+    uint64_t ev_stalls = 0;
     if (!correct) {
         ++st.branch_mispredicts;
         st.stall_cycles += cfg_.latency.branch_mispredict;
         branch_stalls_ += cfg_.latency.branch_mispredict;
+        ev_stalls = cfg_.latency.branch_mispredict;
     }
 
     VisualEvent ev;
@@ -136,6 +163,11 @@ void Simulator::handle_branch(uint64_t ip, uint64_t target, bool taken) {
     ev.kind = "BRANCH";
     ev.branch_taken = taken;
     ev.branch_correct = correct;
+    ev.ifetch_hit = last_ifetch_hit_;
+    ev.itlb_hit = last_itlb_hit_;
+    ev.stall_cycles = ev_stalls;
+    ev.hazard = correct ? "NONE" : "CONTROL_FLUSH";
+    prev_was_read_ = false;
     record_visual_event(ev);
 }
 

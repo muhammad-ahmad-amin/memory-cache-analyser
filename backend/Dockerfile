@@ -29,7 +29,7 @@ RUN pip3 install --no-cache-dir -r /app/backend/api/requirements.txt
 COPY . /app/backend
 
 # Build C++17 Simulator & run unit tests
-RUN make -C /app/backend/simulator && make -C /app/backend/simulator test
+RUN make -C /app/backend/simulator clean && make -C /app/backend/simulator && make -C /app/backend/simulator test
 
 # Build Intel Pin Pintool
 RUN make -C /app/backend/pintool obj-intel64/memprof_pin.so PIN_ROOT=/opt/pin
