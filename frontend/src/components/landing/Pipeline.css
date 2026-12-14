@@ -1,0 +1,167 @@
+.memprof .method {
+  margin: 0 0 clamp(40px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(22px, 5vw, 72px);
+  align-items: center;
+}
+.memprof .method {
+  background: #172c47;
+  color: #fff;
+  border-radius: 18px;
+  padding: clamp(24px, 4vw, 56px);
+  background-image: linear-gradient(125deg, #132740, #233e60);
+}
+.memprof .method-heading > .micro {
+  color: #a9cafa;
+}
+.memprof .method h2 {
+  font-size: clamp(34px, 4.3vw, 62px);
+  line-height: 1.01;
+  letter-spacing: -0.066em;
+  margin: 15px 0;
+}
+.memprof .step-nav {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  border: 1px solid #61758d;
+  padding: 4px;
+  border-radius: 22px;
+}
+.memprof .step-nav button {
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 18px;
+  color: inherit;
+  font-weight: 650;
+  font-size: 14px;
+}
+.memprof .step-nav button[aria-pressed="true"] {
+  background: #d9edff;
+  color: #163150;
+}
+.memprof .step-nav button:hover {
+  box-shadow: inset 0 0 0 1px #9cb6d1;
+}
+.memprof .stage-copy {
+  min-height: 165px;
+  padding-top: 19px;
+}
+.memprof .stage-copy h3 {
+  font-size: clamp(20px, 2.3vw, 32px);
+  letter-spacing: -0.04em;
+}
+.memprof .stage-copy p {
+  color: #d8e3ef;
+  margin: 8px 0 16px;
+  max-width: 56ch;
+}
+.memprof .step-nav button {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+@container (max-width:760px) {
+  .memprof .method {
+    grid-template-columns: 1fr;
+  }
+  .memprof .stage-copy {
+    min-height: 0;
+  }
+  .memprof .stage-copy h3 {
+    font-size: 23px;
+  }
+}
+.memprof .method h2 {
+  font-family: inherit;
+  font-weight: 550;
+  letter-spacing: -0.038em;
+  line-height: 1.06;
+}
+.memprof .stage-copy h3 {
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.memprof .stage-route {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 20px;
+}
+.memprof .route-step {
+  position: relative;
+  min-width: 0;
+  padding-top: 17px;
+  color: #e1edf6;
+  font:
+    12px/1.3 ui-monospace,
+    Consolas,
+    monospace;
+}
+.memprof .route-step:not(:last-child) {
+  padding-right: 6px;
+}
+.memprof .route-step:before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #657e98;
+}
+.memprof .route-step:last-child:before {
+  display: none;
+}
+.memprof .stage-stop,
+.memprof .stage-packet {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a9d6ec;
+}
+.memprof .stage-packet {
+  background: #f4fbff;
+  box-shadow: 0 0 7px #a1cee6;
+  opacity: 0;
+  pointer-events: none;
+}
+.memprof .route-on .stage-packet {
+  animation: memprof-stage-packet 0.44s ease-in-out var(--lag) 1;
+}
+.memprof .route-on .stage-stop {
+  animation: memprof-stage-stop 0.4s ease-out var(--lag) 1;
+}
+@keyframes memprof-stage-packet {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes memprof-stage-stop {
+  40% {
+    transform: scale(1.5);
+    background: white;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memprof .route-on .stage-packet,
+  .memprof .route-on .stage-stop {
+    animation: none;
+  }
+}

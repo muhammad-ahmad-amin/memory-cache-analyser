@@ -1,3 +1,4 @@
+import Pipeline from "./landing/Pipeline";
 import React from "react";
 import { motion } from "framer-motion";
 import Masthead from "./landing/Masthead";
@@ -53,6 +54,9 @@ export default function HomePage({ onLaunch }) {
               <HardwareSequence reduce={reduce} track={track} />
             </section>
           </div>
+          <section id="method" tabIndex={-1} className="section-anchor">
+            <Pipeline reduce={reduce} />
+          </section>
         </main>
       </div>
     </div>
