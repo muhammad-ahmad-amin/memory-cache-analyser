@@ -1,6 +1,7 @@
+import SampleTrace from "./landing/SampleTrace";
 import ReadingGuide from "./landing/ReadingGuide";
 import BenchmarkIndex from "./landing/BenchmarkIndex";
-import { benchmarks } from "./landing/benchmarks";
+
 import LocalityLab from "./landing/LocalityLab";
 import Pipeline from "./landing/Pipeline";
 import React from "react";
@@ -12,6 +13,29 @@ import "./landing/landing.css";
 export default function HomePage({ onLaunch, onSelectBenchmark }) {
   const track = React.useRef(null),
     reduce = useReducedMotion();
+  const [sample, setSample] = React.useState(null);
+  function showSample(index) {
+    setSample(index);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function showOverview() {
+    setSample(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  if (sample !== null)
+    return (
+      <div className="memprof">
+        <div className="wrap">
+          <Masthead onHome={showOverview} />
+          <SampleTrace
+            selected={sample}
+            onSelect={showSample}
+            onAnalyze={onSelectBenchmark}
+            reduce={reduce}
+          />
+        </div>
+      </div>
+    );
   return (
     <div className="memprof">
       <div className="wrap">
@@ -46,7 +70,7 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
                     className="cta"
                     whileHover={reduce ? {} : { y: -2 }}
                     whileTap={reduce ? {} : { scale: 0.97 }}
-                    onClick={() => onLaunch()}
+                    onClick={() => showSample(0)}
                   >
                     Explore a trace
                   </motion.button>
@@ -62,25 +86,16 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
             <Pipeline reduce={reduce} />
           </section>
           <section id="locality" tabIndex={-1} className="section-anchor">
-            <LocalityLab
-              reduce={reduce}
-              open={(index) => onSelectBenchmark(benchmarks[index].id)}
-            />
+            <LocalityLab reduce={reduce} open={showSample} />
           </section>
           <section
             id="benchmarks"
             tabIndex={-1}
             className="bench-index section-anchor"
           >
-            <BenchmarkIndex
-              reduce={reduce}
-              open={(index) => onSelectBenchmark(benchmarks[index].id)}
-            />
+            <BenchmarkIndex reduce={reduce} open={showSample} />
           </section>
-          <ReadingGuide
-            reduce={reduce}
-            open={(index) => onSelectBenchmark(benchmarks[index].id)}
-          />
+          <ReadingGuide reduce={reduce} open={showSample} />
         </main>
       </div>
     </div>
