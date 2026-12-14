@@ -1,3 +1,4 @@
+import LocalityLab from "./landing/LocalityLab";
 import Pipeline from "./landing/Pipeline";
 import React from "react";
 import { motion } from "framer-motion";
@@ -56,6 +57,9 @@ export default function HomePage({ onLaunch }) {
           </div>
           <section id="method" tabIndex={-1} className="section-anchor">
             <Pipeline reduce={reduce} />
+          </section>
+          <section id="locality" tabIndex={-1} className="section-anchor">
+            <LocalityLab reduce={reduce} open={onLaunch} />
           </section>
         </main>
       </div>
