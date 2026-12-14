@@ -1,0 +1,164 @@
+.memprof .bench-index {
+  border-top: 2px solid #183450;
+  padding-top: 22px;
+}
+.memprof .bench-index h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.8vw, 54px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.memprof .bench-index header p {
+  color: #4b6071;
+  margin: 8px 0 22px;
+}
+.memprof .catalog-body {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.82fr) minmax(0, 1.45fr);
+  border-block: 1px solid #bcc9d1;
+}
+.memprof .catalog-list {
+  padding: 8px 20px 8px 0;
+  display: grid;
+  align-content: start;
+}
+.memprof .catalog-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  padding: 14px 12px 14px 16px;
+  color: #33475b;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.2;
+  border-bottom: 1px solid #d9e1e5;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.memprof .catalog-option:last-child {
+  border-bottom-color: transparent;
+}
+.memprof .catalog-option[aria-pressed="true"] {
+  color: #173d76;
+  background: #e5eef4;
+  box-shadow: inset 3px 0 #225486;
+}
+.memprof .catalog-option:hover {
+  background: #eaf0f3;
+}
+.memprof .catalog-option small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #526476;
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.memprof .catalog-reader {
+  border-left: 1px solid #bcc9d1;
+  padding: 22px 0 22px clamp(18px, 3vw, 45px);
+  min-width: 0;
+}
+.memprof .source-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #c7d3d9;
+  padding-bottom: 10px;
+}
+.memprof .source-caption code {
+  font-size: 14px;
+  font-weight: 600;
+  color: #253e54;
+}
+.memprof .source-caption span {
+  font-size: 13px;
+  color: #506372;
+}
+.memprof .source-lines {
+  margin: 15px 0 13px;
+  padding: 5px 0;
+  overflow-x: auto;
+  min-width: 0;
+}
+.memprof .source-lines > div {
+  display: flex;
+  align-items: baseline;
+  min-width: max-content;
+  padding: 5px 10px;
+  gap: 13px;
+  color: #233d53;
+}
+.memprof .source-lines .hot-line {
+  background: #e7eff5;
+  box-shadow: inset 2px 0 #3979a7;
+}
+.memprof .source-lines code {
+  font:
+    13px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre;
+}
+.memprof .source-lines .lineno {
+  width: 2ch;
+  color: #617485;
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  text-align: right;
+}
+.memprof .catalog-reader p {
+  max-width: 52ch;
+  color: #41596a;
+}
+.memprof .trace-action {
+  font-weight: 600;
+  border-radius: 4px;
+  background: var(--blue);
+  color: white;
+  padding: 9px 14px;
+  margin-top: 16px;
+}
+.memprof .trace-action:hover {
+  background: #13357e;
+}
+.memprof .source-caption code {
+  text-transform: none;
+}
+@container (max-width:760px) {
+  .memprof .catalog-body {
+    grid-template-columns: 1fr;
+  }
+  .memprof .catalog-list {
+    padding: 0;
+  }
+  .memprof .catalog-option {
+    padding: 10px 12px;
+  }
+  .memprof .catalog-option small {
+    display: none;
+  }
+  .memprof .catalog-reader {
+    border-left: 0;
+    border-top: 1px solid #bcc9d1;
+    padding: 18px 0;
+  }
+  .memprof .source-lines code {
+    font-size: 12px;
+  }
+  .memprof .source-lines > div {
+    padding-inline: 5px;
+    gap: 8px;
+  }
+}

@@ -1,3 +1,4 @@
+import BenchmarkIndex from "./landing/BenchmarkIndex";
 import { benchmarks } from "./landing/benchmarks";
 import LocalityLab from "./landing/LocalityLab";
 import Pipeline from "./landing/Pipeline";
@@ -61,6 +62,16 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
           </section>
           <section id="locality" tabIndex={-1} className="section-anchor">
             <LocalityLab
+              reduce={reduce}
+              open={(index) => onSelectBenchmark(benchmarks[index].id)}
+            />
+          </section>
+          <section
+            id="benchmarks"
+            tabIndex={-1}
+            className="bench-index section-anchor"
+          >
+            <BenchmarkIndex
               reduce={reduce}
               open={(index) => onSelectBenchmark(benchmarks[index].id)}
             />
