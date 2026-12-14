@@ -1,0 +1,198 @@
+.memprof select {
+  font: inherit;
+  color: inherit;
+}
+.memprof .work {
+  padding: 26px 0;
+}
+.memprof .work h1 {
+  font-size: clamp(32px, 4.7vw, 66px);
+  line-height: 1;
+  letter-spacing: -0.07em;
+  margin: 12px 0 20px;
+}
+.memprof select {
+  appearance: none;
+  background: white;
+  border: 1px solid var(--rule);
+  max-width: 100%;
+  border-radius: 6px;
+  padding: 8px;
+}
+.memprof .stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.memprof .stat,
+.memprof .result {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: white;
+  padding: clamp(15px, 2.3vw, 30px);
+}
+.memprof .stat strong {
+  font-size: 36px;
+  letter-spacing: -0.07em;
+  display: block;
+  margin: 6px 0;
+}
+.memprof .track {
+  height: 7px;
+  border-radius: 8px;
+  background: #dce5ed;
+  overflow: hidden;
+}
+.memprof .track i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.memprof .tabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.memprof .tabs button {
+  background: transparent;
+  position: relative;
+  padding: 9px 13px;
+  border-radius: 24px;
+}
+.memprof .tabs button[aria-pressed="true"] {
+  color: white;
+}
+.memprof .tabs .under {
+  background: var(--blue);
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+}
+.memprof .tabs b {
+  position: relative;
+}
+.memprof .result h2 {
+  margin: 8px 0 14px;
+}
+.memprof .result p {
+  color: #485a70;
+  margin-top: 12px;
+}
+.memprof pre {
+  background: #192d49;
+  color: #e1f2f5;
+  border-radius: 8px;
+  padding: 16px;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.memprof .result {
+  min-height: 196px;
+}
+@container (max-width:740px) {
+  .memprof .stat strong {
+    font-size: 29px;
+  }
+}
+.memprof .work h1 {
+  font-family: inherit;
+  font-weight: 550;
+  letter-spacing: -0.038em;
+  line-height: 1.06;
+}
+.memprof .result h2 {
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.memprof .stat strong {
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.memprof .request-path {
+  margin-top: 24px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+}
+.memprof .request-head,
+.memprof .request-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.memprof .request-head h3 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  font-weight: 550;
+}
+.memprof .request-path .mode-switch {
+  margin: 0;
+}
+.memprof .request-levels {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-top: 12px;
+  margin: 16px 0 10px;
+  text-align: center;
+}
+.memprof .request-levels:before,
+.memprof .request-leg {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 16px;
+  height: 2px;
+  background: #d4dde6;
+}
+.memprof .request-levels:before {
+  width: 80%;
+}
+.memprof .request-leg {
+  background: #577ba2;
+}
+.memprof .request-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #526676;
+  font-size: 13px;
+}
+.memprof .request-node i,
+.memprof .request-signal {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d6dfe8;
+  border: 1px solid #9aacbb;
+}
+.memprof .request-node.on i {
+  background: #607fa1;
+  border-color: #547292;
+}
+.memprof .request-node.terminal {
+  font-weight: 650;
+  color: #183b6a;
+}
+.memprof .request-node.terminal i {
+  background: var(--blue);
+}
+.memprof .request-signal {
+  position: absolute;
+  top: 12px;
+  margin-left: -5px;
+  background: #142f51;
+  border: 2px solid #edf5fc;
+  box-shadow: 0 0 0 2px #5c81a8;
+  pointer-events: none;
+}
+.memprof .request-footer small {
+  color: #45586c;
+}

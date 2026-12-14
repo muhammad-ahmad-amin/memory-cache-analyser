@@ -1,0 +1,21 @@
+.memprof .hardware-sequence {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+  justify-self: center;
+  background-position: center;
+  background-size: cover;
+  border-radius: 32px;
+  mask-image: radial-gradient(ellipse at center, #000 58%, transparent 82%);
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    #000 58%,
+    transparent 82%
+  );
+}
+.memprof .hardware-sequence {
+  border-radius: 0;
+  mask-image: none;
+  -webkit-mask-image: none;
+}

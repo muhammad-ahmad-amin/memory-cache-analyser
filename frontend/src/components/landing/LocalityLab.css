@@ -1,0 +1,124 @@
+.memprof .loop-detail {
+  color: #45586d;
+  line-height: 1.55;
+}
+.memprof .loop-detail {
+  max-width: 46ch;
+  margin-bottom: 9px;
+}
+.memprof .matrix-panel {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+.memprof .matrix-cap,
+.memprof .matrix-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: #ecf2f6;
+}
+.memprof .matrix-cap code,
+.memprof .matrix-foot {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+.memprof .matrix-pane {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 48px);
+  padding: clamp(16px, 3vw, 38px);
+}
+.memprof .matrix {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  flex: 1 1 55%;
+  max-width: 255px;
+  min-width: 0;
+}
+.memprof .matrix > span {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: #dce5ed;
+}
+.memprof .stride {
+  display: grid;
+  flex: 1 1 38%;
+  color: #43576f;
+}
+.memprof .stride strong {
+  font-size: clamp(30px, 4vw, 60px);
+  letter-spacing: -0.065em;
+  color: var(--blue);
+  line-height: 1.3;
+}
+.memprof .stride small {
+  font-size: 0.45em;
+}
+.memprof .stride > span:last-child {
+  font-size: 13px;
+}
+.memprof .matrix-foot {
+  background: white;
+  border-top: 1px solid var(--rule);
+  justify-content: flex-start;
+}
+.memprof .matrix-foot > span {
+  color: var(--blue);
+}
+.memprof .matrix-foot code {
+  margin-left: auto;
+}
+@container (max-width:760px) {
+  .memprof .matrix-pane {
+    gap: 18px;
+  }
+  .memprof .matrix {
+    max-width: 230px;
+  }
+  .memprof .matrix-foot code {
+    margin-left: 0;
+  }
+}
+.memprof .stride strong {
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.memprof .matrix-cap code {
+  text-transform: none;
+}
+.memprof .matrix .visited-cell {
+  background: #93afd4;
+}
+.memprof .matrix .read-cell {
+  background: #284f9b;
+  outline: 2px solid #142d50;
+  outline-offset: -2px;
+}
+.memprof .matrix span {
+  transition: background-color 0.13s ease;
+}
+.memprof .matrix .pending-cell {
+  background: #d3e1ef;
+  box-shadow: inset 0 0 0 1px #adbed3;
+}
+.memprof .matrix-foot .read-label {
+  color: #1f3d63;
+  font:
+    12px/1.45 ui-monospace,
+    Consolas,
+    monospace;
+}
+.memprof .matrix-foot .replay {
+  margin-left: auto;
+}
+.memprof .matrix-foot .read-label {
+  flex: 1 1 auto;
+}

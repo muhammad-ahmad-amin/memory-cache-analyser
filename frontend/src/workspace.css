@@ -1,0 +1,75 @@
+.workspace-mast .wrap {
+  padding-bottom: 0;
+}
+.live-workspace {
+  padding: 0 clamp(18px, 4vw, 64px) 56px;
+}
+.workspace-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 32px 0 22px;
+}
+.workspace-heading h1 {
+  font-size: clamp(32px, 4.2vw, 56px);
+  letter-spacing: -0.06em;
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 0;
+}
+.live-workspace .grid-main > * {
+  min-width: 0;
+}
+.live-workspace .field {
+  min-width: 0;
+}
+.live-workspace .field select {
+  width: 100%;
+  min-width: 0;
+}
+.live-workspace .btn.primary,
+.live-workspace .tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.live-workspace .workspace-empty {
+  padding: clamp(24px, 5vw, 60px);
+  text-align: center;
+}
+.workspace-empty > svg {
+  color: var(--accent);
+}
+.workspace-empty h2 {
+  justify-content: center;
+  margin: 12px 0 8px;
+  font-size: 1.15rem;
+}
+.workspace-empty p {
+  max-width: 47ch;
+  margin: auto;
+  color: var(--text-secondary);
+}
+.live-workspace .workspace-error {
+  border-color: #bc665a;
+  color: #842b20;
+  background: #fff8f6;
+  margin-bottom: 16px;
+  white-space: pre-wrap;
+}
+.memprof .live-preset {
+  margin-inline-start: 12px;
+}
+@media (max-width: 480px) {
+  .workspace-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .memprof .live-preset {
+    display: block;
+    margin: 8px 0 0;
+  }
+}

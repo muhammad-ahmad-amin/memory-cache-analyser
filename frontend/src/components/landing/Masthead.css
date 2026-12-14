@@ -1,0 +1,123 @@
+.memprof .mast {
+  --gutter: clamp(18px, 4vw, 64px);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  background: #142b43;
+  color: #edf4fa;
+  border-bottom: 3px solid #649ac1;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: clamp(16px, 4vw, 60px);
+  align-items: center;
+  min-height: 68px;
+}
+.memprof .identity,
+.memprof .worklink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.memprof .identity {
+  background: transparent;
+  padding: 8px 0;
+  color: white;
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: -1px;
+}
+.memprof .memory-mark {
+  display: grid;
+  gap: 3px;
+  transform: skewY(-12deg);
+  width: 25px;
+}
+.memprof .memory-mark i {
+  height: 4px;
+  background: #a7d8f2;
+}
+.memprof .memory-mark i:first-child {
+  width: 60%;
+}
+.memprof .memory-mark i:nth-child(2) {
+  width: 80%;
+}
+.memprof .mast-links {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: clamp(18px, 3vw, 40px);
+}
+.memprof .mast-links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #d4e3ec;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.memprof .mast-links a:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #b2e1ff;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.18s ease;
+}
+.memprof .mast-links a:hover:after,
+.memprof .mast-links a:focus-visible:after {
+  transform: scaleX(1);
+}
+.memprof .mast-links a:hover {
+  color: white;
+}
+.memprof .worklink {
+  background: #d5eaf5;
+  color: #142b43;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 12px;
+  transition: background-color 0.18s;
+}
+.memprof .worklink:hover {
+  background: #fff;
+}
+.memprof .mast-work {
+  grid-template-columns: auto 1fr;
+}
+.memprof .mast-work .worklink {
+  justify-self: end;
+}
+@container (max-width:760px) {
+  .memprof .mast {
+    grid-template-columns: 1fr auto;
+    gap: 0 8px;
+    padding-top: 7px;
+  }
+  .memprof .identity {
+    font-size: 23px;
+  }
+  .memprof .mast-links {
+    order: 3;
+    grid-column: 1/-1;
+    border-top: 1px solid #3b5166;
+    gap: 24px;
+  }
+  .memprof .mast-links a {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .memprof .worklink {
+    font-size: 14px;
+  }
+  .memprof .mast-work {
+    padding-block: 8px;
+  }
+}

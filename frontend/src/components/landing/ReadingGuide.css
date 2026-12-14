@@ -1,0 +1,87 @@
+.memprof .endcap .micro {
+  color: #a9cafa;
+}
+.memprof .endcap h2 {
+  font-size: clamp(34px, 4.3vw, 62px);
+  line-height: 1.01;
+  letter-spacing: -0.066em;
+  margin: 15px 0;
+}
+.memprof .endcap p {
+  color: #d8e3ef;
+  margin: 8px 0 16px;
+  max-width: 56ch;
+}
+.memprof .question p {
+  color: #45586d;
+  line-height: 1.55;
+}
+.memprof .guide {
+  margin: clamp(40px, 6vw, 88px) 0;
+  align-items: start;
+}
+.memprof .question {
+  border-top: 1px solid var(--rule);
+}
+.memprof .question:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.memprof .question button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 650;
+  padding: 17px 0;
+  background: transparent;
+}
+.memprof .question button span {
+  color: var(--blue);
+  font-size: 21px;
+}
+.memprof .question p {
+  padding-bottom: 20px;
+  max-width: 60ch;
+}
+.memprof .endcap {
+  border-radius: 16px;
+  background: #17355a;
+  color: white;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(24px, 4vw, 50px);
+  flex-wrap: wrap;
+}
+.memprof .endcap .cta {
+  background: #e8f3ff;
+  color: #17355a;
+}
+.memprof .endcap p {
+  margin: 0;
+}
+.memprof .question button {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.memprof .question button:hover {
+  color: var(--blue);
+}
+.memprof .guide h2 {
+  margin-bottom: 0;
+}
+.memprof .endcap h2 {
+  font-family: inherit;
+  font-weight: 550;
+  letter-spacing: -0.038em;
+  line-height: 1.06;
+}
+.memprof .question p {
+  line-height: 1.55;
+}

@@ -1,0 +1,242 @@
+.memprof {
+  --ink: #14243d;
+  --blue: #173fa8;
+  --sky: #e8eff7;
+  --rule: #c8d4df;
+  container-type: inline-size;
+  background: #f7f9f8;
+  color: var(--ink);
+  width: 100%;
+  font:
+    16px/1.5 "IBM Plex Sans",
+    "Segoe UI",
+    sans-serif;
+}
+.memprof * {
+  box-sizing: border-box;
+}
+.memprof button {
+  font: inherit;
+  color: inherit;
+}
+.memprof button {
+  border: 0;
+  cursor: pointer;
+}
+.memprof :focus-visible {
+  outline: 3px solid #ed740b;
+  outline-offset: 4px;
+}
+.memprof .wrap {
+  max-width: 1440px;
+  margin: auto;
+  padding: 0 clamp(18px, 4vw, 64px) 40px;
+}
+.memprof .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.memprof .link {
+  background: none;
+  color: var(--blue);
+  font-weight: 650;
+  padding: 8px 0;
+}
+.memprof .link:hover {
+  text-decoration: underline;
+}
+.memprof .intro-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(42px, 5.5vw, 84px) 0;
+}
+.memprof h1,
+.memprof h2,
+.memprof h3,
+.memprof p,
+.memprof figure {
+  margin: 0;
+}
+.memprof .micro {
+  font:
+    600 11px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.memprof .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+}
+.memprof .eyebrow:before {
+  content: "";
+  width: 24px;
+  height: 3px;
+  background: var(--blue);
+}
+.memprof .intro-hero h1 {
+  font-size: clamp(52px, 6.4vw, 92px);
+  letter-spacing: -0.075em;
+  line-height: 0.95;
+  margin: 20px 0;
+}
+.memprof .lede {
+  color: #45586d;
+  max-width: 39ch;
+  font-size: clamp(16px, 1.45vw, 20px);
+  line-height: 1.5;
+}
+.memprof .actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.memprof .cta {
+  background: var(--blue);
+  color: white;
+  font-weight: 650;
+  border-radius: 100px;
+  padding: 13px 21px;
+}
+@container (max-width:740px) {
+  .memprof .intro-hero {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 32px 0;
+  }
+  .memprof .intro-hero h1 {
+    font-size: clamp(48px, 10cqw, 68px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memprof * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
+  .memprof .scroll-track {
+    min-height: 360vh;
+  }
+  .memprof .scroll-track .intro-hero {
+    position: sticky;
+    top: 24px;
+    min-height: calc(100vh - 90px);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  }
+}
+.memprof .spread {
+  margin: 0 0 clamp(40px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(22px, 5vw, 72px);
+  align-items: center;
+}
+.memprof .spread h2 {
+  font-size: clamp(34px, 4.3vw, 62px);
+  line-height: 1.01;
+  letter-spacing: -0.066em;
+  margin: 15px 0;
+}
+.memprof .mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  border: 1px solid #61758d;
+  padding: 4px;
+  border-radius: 22px;
+}
+.memprof .mode-switch button {
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 18px;
+  color: inherit;
+  font-weight: 650;
+  font-size: 14px;
+}
+.memprof .mode-switch {
+  border-color: var(--rule);
+  background: white;
+  margin: 18px 0 10px;
+}
+.memprof .mode-switch button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
+.memprof .explain {
+  color: #45586d;
+  line-height: 1.55;
+}
+.memprof .link,
+.memprof .cta,
+.memprof .mode-switch button {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.memprof .cta:hover {
+  transform: translateY(-2px);
+}
+.memprof .section-anchor {
+  scroll-margin-top: 20px;
+}
+@container (max-width:760px) {
+  .memprof .spread {
+    grid-template-columns: 1fr;
+  }
+}
+.memprof {
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+}
+.memprof .micro {
+  letter-spacing: 0.015em;
+  text-transform: none;
+  font:
+    500 13px/1.4 "IBM Plex Sans",
+    "Segoe UI",
+    sans-serif;
+}
+.memprof .eyebrow:before {
+  display: none;
+}
+.memprof .intro-hero h1 {
+  font-weight: 550;
+  letter-spacing: -0.048em;
+  line-height: 1.015;
+}
+.memprof .intro-hero h1 span {
+  color: var(--blue);
+}
+.memprof .spread h2 {
+  font-family: inherit;
+  font-weight: 550;
+  letter-spacing: -0.038em;
+  line-height: 1.06;
+}
+.memprof .lede,
+.memprof .explain {
+  line-height: 1.55;
+}
+.memprof .replay {
+  font:
+    500 13px/1.4 "IBM Plex Sans",
+    "Segoe UI",
+    sans-serif;
+  padding: 6px 10px;
+  border: 1px solid #b7c8d7;
+  color: #254b72;
+  background: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.memprof .replay:hover {
+  background: #eaf1f6;
+}
