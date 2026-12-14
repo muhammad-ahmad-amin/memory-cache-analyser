@@ -1,3 +1,4 @@
+import ReadingGuide from "./landing/ReadingGuide";
 import BenchmarkIndex from "./landing/BenchmarkIndex";
 import { benchmarks } from "./landing/benchmarks";
 import LocalityLab from "./landing/LocalityLab";
@@ -76,6 +77,10 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
               open={(index) => onSelectBenchmark(benchmarks[index].id)}
             />
           </section>
+          <ReadingGuide
+            reduce={reduce}
+            open={(index) => onSelectBenchmark(benchmarks[index].id)}
+          />
         </main>
       </div>
     </div>
