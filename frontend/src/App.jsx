@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Cpu, Code2, Activity, GitBranch, ArrowLeft } from "lucide-react";
+import { Code2, Activity, GitBranch } from "lucide-react";
 import { fetchBenchmarks, fetchHealth, runAnalysis, runWhatIf } from "./api";
 import HomePage from "./components/HomePage";
+import Masthead from "./components/landing/Masthead";
+import { bundledPresets, mergePresets } from "./benchmarkPresets";
+import "./workspace.css";
 import ConfigPanel from "./components/ConfigPanel";
 import SummaryCards from "./components/SummaryCards";
 import AnnotatedCodeView from "./components/AnnotatedCodeView";
@@ -52,7 +55,7 @@ const DEFAULT_CONFIG = {
 export default function App() {
   const [view, setView] = useState("home");
   const [health, setHealth] = useState(null);
-  const [benchmarks, setBenchmarks] = useState([]);
+  const [benchmarks, setBenchmarks] = useState(bundledPresets);
   const [selectedBench, setSelectedBench] = useState("custom");
   const [code, setCode] = useState(DEFAULT_CODE);
   const [config, setConfig] = useState(DEFAULT_CONFIG);
@@ -68,20 +71,29 @@ export default function App() {
       .then(setHealth)
       .catch(() => setHealth({ status: "offline" }));
     fetchBenchmarks()
-      .then((d) => setBenchmarks(d.benchmarks || []))
+      .then((d) => setBenchmarks(mergePresets(d.benchmarks || [])))
       .catch(() => {});
   }, []);
 
   const handleBenchChange = (id) => {
-    setSelectedBench(id);
     const found = benchmarks.find((b) => b.id === id);
+    setSelectedBench(found ? id : "custom");
     if (found) setCode(found.code);
+    setResult(null);
+    setTab("source");
+    setActiveLine(null);
+    setJumpToLine(null);
+    setError("");
+    if (!found && id !== "custom") {
+      setCode("");
+      setError(
+        "This benchmark source is unavailable. Paste its C++ source to run it.",
+      );
+    }
   };
 
   const openBenchmarkInAnalyzer = (id) => {
     handleBenchChange(id);
-    setResult(null);
-    setError("");
     setView("analyzer");
   };
 
@@ -115,175 +127,174 @@ export default function App() {
   if (view === "home") {
     return (
       <HomePage
-        health={health}
         onLaunch={() => setView("analyzer")}
         onSelectBenchmark={openBenchmarkInAnalyzer}
       />
     );
   }
 
-  const ready = health?.status === "ok" && health?.pin_ready;
-
+  const ready =
+    health?.status === "ok" && health.pin_ready && health.simulator_ready;
+  const status = !health
+    ? "Checking backend"
+    : ready
+      ? "Pin and simulator ready"
+      : health.status === "ok"
+        ? "Profiling tools unavailable"
+        : "Backend offline";
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="btn" onClick={() => setView("home")}>
-            <ArrowLeft size={14} /> Home
-          </button>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Cpu size={18} color="#38bdf8" />
-            <strong style={{ fontSize: "0.95rem" }}>memprof Analyzer</strong>
-          </div>
+    <>
+      <div className="memprof workspace-mast">
+        <div className="wrap">
+          <Masthead onHome={() => setView("home")} />
         </div>
+      </div>
+      <main className="app-shell live-workspace">
+        <header className="workspace-heading">
+          <h1>Trace workspace</h1>
+          <span className="status-dot" role="status">
+            <span className={"dot " + (ready ? "ok" : health ? "err" : "")} />
+            {status}
+          </span>
+        </header>
 
-        <span className="status-dot">
-          <span className={`dot ${ready ? "ok" : "err"}`} />
-          {ready ? "Pin + Simulator Ready" : "Backend Offline"}
-        </span>
-      </header>
-
-      <div className="grid-main">
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="card">
-            <h2>
-              <Code2 size={16} /> C / C++ Source Input
-            </h2>
-            <div className="field" style={{ marginBottom: 10 }}>
-              <label>Benchmark Preset</label>
-              <select
-                value={selectedBench}
-                onChange={(e) => handleBenchChange(e.target.value)}
-              >
-                <option value="custom">Custom Code</option>
-                {benchmarks.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+        <div className="grid-main">
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="card">
+              <h2>
+                <Code2 size={16} /> C / C++ Source Input
+              </h2>
+              <div className="field" style={{ marginBottom: 10 }}>
+                <label htmlFor="live-benchmark">Benchmark preset</label>
+                <select
+                  id="live-benchmark"
+                  value={selectedBench}
+                  disabled={loading}
+                  onChange={(e) => handleBenchChange(e.target.value)}
+                >
+                  <option value="custom">Custom Code</option>
+                  {benchmarks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <textarea
+                className="code-input"
+                aria-label="C or C++ source"
+                readOnly={loading}
+                value={code}
+                onChange={(e) => {
+                  handleBenchChange("custom");
+                  setCode(e.target.value);
+                }}
+                spellCheck={false}
+              />
             </div>
-            <textarea
-              className="code-input"
-              value={code}
-              onChange={(e) => {
-                setSelectedBench("custom");
-                setCode(e.target.value);
-              }}
-              spellCheck={false}
+
+            <ConfigPanel
+              config={config}
+              onChange={setConfig}
+              onRun={handleRun}
+              onWhatIf={handleWhatIf}
+              loading={loading}
+              hasTrace={Boolean(result?.trace_id)}
             />
           </div>
 
-          <ConfigPanel
-            config={config}
-            onChange={setConfig}
-            onRun={handleRun}
-            onWhatIf={handleWhatIf}
-            loading={loading}
-            hasTrace={Boolean(result?.trace_id)}
-          />
-        </div>
-
-        <div>
-          {error && (
-            <div
-              className="card"
-              style={{
-                borderColor: "rgba(239,68,68,0.5)",
-                color: "#fca5a5",
-                marginBottom: 16,
-                whiteSpace: "pre-wrap",
-                fontSize: "0.85rem",
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          {!result ? (
-            <div className="card" style={{ padding: 36, textAlign: "center" }}>
-              <Activity size={28} color="#71717a" />
-              <h2 style={{ justifyContent: "center", marginTop: 12 }}>
-                No Trace Loaded
-              </h2>
-              <p style={{ color: "#a1a1aa", maxWidth: 480, margin: "8px auto", fontSize: "0.88rem" }}>
-                Configure your cache, TLB, and branch predictor on the left, then click{" "}
-                <strong>Compile &amp; Analyze</strong> to generate line-by-line profiling data.
-              </p>
-            </div>
-          ) : (
-            <>
-              <SummaryCards summary={result.summary} />
-
-              <div className="tabs">
-                <button
-                  className={`tab ${tab === "source" ? "active" : ""}`}
-                  onClick={() => setTab("source")}
-                >
-                  <Code2 size={14} style={{ verticalAlign: "middle" }} /> Exact
-                  Source Lines
-                </button>
-                <button
-                  className={`tab ${tab === "cache" ? "active" : ""}`}
-                  onClick={() => setTab("cache")}
-                >
-                  <Activity size={14} style={{ verticalAlign: "middle" }} />{" "}
-                  Visual Cache &amp; Memory
-                </button>
-                <button
-                  className={`tab ${tab === "branch" ? "active" : ""}`}
-                  onClick={() => setTab("branch")}
-                >
-                  <GitBranch size={14} style={{ verticalAlign: "middle" }} />{" "}
-                  Branching &amp; Hotspots
-                </button>
+          <div>
+            {error && (
+              <div className="card workspace-error" role="alert">
+                {error}
               </div>
+            )}
 
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={tab}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  {tab === "source" && (
-                    <AnnotatedCodeView
-                      code={code}
-                      lineStats={result.line_stats}
-                      activeLine={activeLine}
-                      onSelectLine={(lineNo) => {
-                        setActiveLine(lineNo);
-                        setJumpToLine({ line: lineNo, ts: Date.now() });
-                        setTab("cache");
-                      }}
-                    />
-                  )}
-                  {tab === "cache" && (
-                    <CacheVisualizer
-                      l1dSets={result.l1d_sets}
-                      l1dSetMisses={result.l1d_set_misses}
-                      visualEvents={result.visual_events}
-                      caches={result.summary?.caches}
-                      config={config}
-                      jumpToLine={jumpToLine}
-                      onActiveLineChange={setActiveLine}
-                    />
-                  )}
-                  {tab === "branch" && (
-                    <BranchView
-                      branch={result.summary.branch}
-                      hotspots={result.hotspots}
-                      lineStats={result.line_stats}
-                      config={config}
-                    />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </>
-          )}
+            {!result ? (
+              <div className="card workspace-empty">
+                <Activity size={28} aria-hidden="true" />
+                <h2>Run your first trace</h2>
+                <p>
+                  Choose a benchmark or paste C++ source, set the cache and
+                  branch predictor, then select{" "}
+                  <strong>Compile &amp; Analyze</strong> to see the results
+                  here.
+                </p>
+              </div>
+            ) : (
+              <>
+                <SummaryCards summary={result.summary} />
+
+                <div className="tabs">
+                  <button
+                    className={`tab ${tab === "source" ? "active" : ""}`}
+                    onClick={() => setTab("source")}
+                  >
+                    <Code2 size={14} style={{ verticalAlign: "middle" }} />{" "}
+                    Exact Source Lines
+                  </button>
+                  <button
+                    className={`tab ${tab === "cache" ? "active" : ""}`}
+                    onClick={() => setTab("cache")}
+                  >
+                    <Activity size={14} style={{ verticalAlign: "middle" }} />{" "}
+                    Visual Cache &amp; Memory
+                  </button>
+                  <button
+                    className={`tab ${tab === "branch" ? "active" : ""}`}
+                    onClick={() => setTab("branch")}
+                  >
+                    <GitBranch size={14} style={{ verticalAlign: "middle" }} />{" "}
+                    Branching &amp; Hotspots
+                  </button>
+                </div>
+
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={tab}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    {tab === "source" && (
+                      <AnnotatedCodeView
+                        code={code}
+                        lineStats={result.line_stats}
+                        activeLine={activeLine}
+                        onSelectLine={(lineNo) => {
+                          setActiveLine(lineNo);
+                          setJumpToLine({ line: lineNo, ts: Date.now() });
+                          setTab("cache");
+                        }}
+                      />
+                    )}
+                    {tab === "cache" && (
+                      <CacheVisualizer
+                        l1dSets={result.l1d_sets}
+                        l1dSetMisses={result.l1d_set_misses}
+                        visualEvents={result.visual_events}
+                        caches={result.summary?.caches}
+                        config={config}
+                        jumpToLine={jumpToLine}
+                        onActiveLineChange={setActiveLine}
+                      />
+                    )}
+                    {tab === "branch" && (
+                      <BranchView
+                        branch={result.summary.branch}
+                        hotspots={result.hotspots}
+                        lineStats={result.line_stats}
+                        config={config}
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
