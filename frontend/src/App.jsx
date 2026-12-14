@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Code2, Activity, GitBranch } from "lucide-react";
 import { fetchBenchmarks, fetchHealth, runAnalysis, runWhatIf } from "./api";
 import HomePage from "./components/HomePage";
+import useViewNavigation from "./useViewNavigation";
 import Masthead from "./components/landing/Masthead";
 import { bundledPresets, mergePresets } from "./benchmarkPresets";
 import "./workspace.css";
@@ -54,6 +55,7 @@ const DEFAULT_CONFIG = {
 
 export default function App() {
   const [view, setView] = useState("home");
+  useViewNavigation(view);
   const [health, setHealth] = useState(null);
   const [benchmarks, setBenchmarks] = useState(bundledPresets);
   const [selectedBench, setSelectedBench] = useState("custom");
@@ -75,7 +77,10 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  const sourceRevision = React.useRef(0);
   const handleBenchChange = (id) => {
+    sourceRevision.current++;
+    setLoading(false);
     const found = benchmarks.find((b) => b.id === id);
     setSelectedBench(found ? id : "custom");
     if (found) setCode(found.code);
@@ -97,33 +102,23 @@ export default function App() {
     setView("analyzer");
   };
 
-  const handleRun = async () => {
+  async function submitTrace(replay) {
+    const revision = sourceRevision.current;
     setLoading(true);
     setError("");
     try {
-      const data = await runAnalysis(code, config);
-      setResult(data);
+      const data = replay
+        ? await runWhatIf(result.trace_id, config)
+        : await runAnalysis(code, config);
+      if (revision === sourceRevision.current)
+        setResult((prev) => (replay ? { ...prev, ...data } : data));
     } catch (err) {
-      setError(err.message || "Analysis failed");
+      if (revision === sourceRevision.current)
+        setError(err.message || "Analysis failed");
     } finally {
-      setLoading(false);
+      if (revision === sourceRevision.current) setLoading(false);
     }
-  };
-
-  const handleWhatIf = async () => {
-    if (!result?.trace_id) return;
-    setLoading(true);
-    setError("");
-    try {
-      const data = await runWhatIf(result.trace_id, config);
-      setResult((prev) => ({ ...prev, ...data }));
-    } catch (err) {
-      setError(err.message || "What-If failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  }
   if (view === "home") {
     return (
       <HomePage
@@ -151,7 +146,7 @@ export default function App() {
       </div>
       <main className="app-shell live-workspace">
         <header className="workspace-heading">
-          <h1>Trace workspace</h1>
+          <h1 tabIndex={-1}>Trace workspace</h1>
           <span className="status-dot" role="status">
             <span className={"dot " + (ready ? "ok" : health ? "err" : "")} />
             {status}
@@ -196,8 +191,8 @@ export default function App() {
             <ConfigPanel
               config={config}
               onChange={setConfig}
-              onRun={handleRun}
-              onWhatIf={handleWhatIf}
+              onRun={() => submitTrace(false)}
+              onWhatIf={() => submitTrace(true)}
               loading={loading}
               hasTrace={Boolean(result?.trace_id)}
             />

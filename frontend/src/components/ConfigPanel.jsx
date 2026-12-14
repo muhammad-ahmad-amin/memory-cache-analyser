@@ -18,8 +18,9 @@ export default function ConfigPanel({
       </h2>
       <div className="controls-grid">
         <div className="field">
-          <label>L1D Cache Size</label>
+          <label htmlFor="config-l1d_size">L1D Cache Size</label>
           <select
+            id="config-l1d_size"
             value={config.l1d_size}
             onChange={(e) => set("l1d_size", Number(e.target.value))}
           >
@@ -32,8 +33,9 @@ export default function ConfigPanel({
         </div>
 
         <div className="field">
-          <label>L1D Associativity</label>
+          <label htmlFor="config-l1d_assoc">L1D Associativity</label>
           <select
+            id="config-l1d_assoc"
             value={config.l1d_assoc}
             onChange={(e) => set("l1d_assoc", Number(e.target.value))}
           >
@@ -45,8 +47,9 @@ export default function ConfigPanel({
         </div>
 
         <div className="field">
-          <label>L2 Cache Size</label>
+          <label htmlFor="config-l2_size">L2 Cache Size</label>
           <select
+            id="config-l2_size"
             value={config.l2_size}
             onChange={(e) => set("l2_size", Number(e.target.value))}
           >
@@ -58,8 +61,9 @@ export default function ConfigPanel({
         </div>
 
         <div className="field">
-          <label>Replacement Policy</label>
+          <label htmlFor="config-policy">Replacement Policy</label>
           <select
+            id="config-policy"
             value={config.policy}
             onChange={(e) => set("policy", e.target.value)}
           >
@@ -69,8 +73,9 @@ export default function ConfigPanel({
         </div>
 
         <div className="field">
-          <label>DTLB Entries</label>
+          <label htmlFor="config-dtlb_entries">DTLB Entries</label>
           <select
+            id="config-dtlb_entries"
             value={config.dtlb_entries}
             onChange={(e) => set("dtlb_entries", Number(e.target.value))}
           >
@@ -82,8 +87,9 @@ export default function ConfigPanel({
         </div>
 
         <div className="field">
-          <label>Branch Predictor</label>
+          <label htmlFor="config-bp">Branch Predictor</label>
           <select
+            id="config-bp"
             value={config.bp}
             onChange={(e) => set("bp", e.target.value)}
           >

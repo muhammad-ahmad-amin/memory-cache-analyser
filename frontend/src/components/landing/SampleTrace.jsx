@@ -106,7 +106,7 @@ export default function SampleTrace({ selected, onSelect, onAnalyze, reduce }) {
         <span className="eyebrow micro">
           Trace workspace · illustrative data
         </span>
-        <h1>{item.title}</h1>
+        <h1 tabIndex={-1}>{item.title}</h1>
         <select
           aria-label="Benchmark"
           value={selected}

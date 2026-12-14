@@ -8,19 +8,27 @@ import React from "react";
 import { motion } from "framer-motion";
 import Masthead from "./landing/Masthead";
 import HardwareSequence from "./landing/HardwareSequence";
+import useViewNavigation from "../useViewNavigation";
 import useReducedMotion from "../useReducedMotion";
 import "./landing/landing.css";
 export default function HomePage({ onLaunch, onSelectBenchmark }) {
   const track = React.useRef(null),
     reduce = useReducedMotion();
   const [sample, setSample] = React.useState(null);
+  useViewNavigation(sample === null ? "overview" : "sample");
+  const reveal = reduce
+    ? {}
+    : {
+        initial: false,
+        whileInView: { y: [10, 0] },
+        viewport: { once: true, amount: 0.12 },
+        transition: { duration: 0.34, ease: "easeOut" },
+      };
   function showSample(index) {
     setSample(index);
-    window.scrollTo({ top: 0, behavior: "instant" });
   }
   function showOverview() {
     setSample(null);
-    window.scrollTo({ top: 0, behavior: "instant" });
   }
   if (sample !== null)
     return (
@@ -56,7 +64,7 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
                 <span className="eyebrow micro">
                   Memory performance analyzer
                 </span>
-                <h1>
+                <h1 tabIndex={-1}>
                   Follow the
                   <br />
                   <span>memory.</span>
@@ -82,19 +90,30 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
               <HardwareSequence reduce={reduce} track={track} />
             </section>
           </div>
-          <section id="method" tabIndex={-1} className="section-anchor">
+          <motion.section
+            {...reveal}
+            id="method"
+            tabIndex={-1}
+            className="section-anchor"
+          >
             <Pipeline reduce={reduce} />
-          </section>
-          <section id="locality" tabIndex={-1} className="section-anchor">
+          </motion.section>
+          <motion.section
+            {...reveal}
+            id="locality"
+            tabIndex={-1}
+            className="section-anchor"
+          >
             <LocalityLab reduce={reduce} open={showSample} />
-          </section>
-          <section
+          </motion.section>
+          <motion.section
+            {...reveal}
             id="benchmarks"
             tabIndex={-1}
             className="bench-index section-anchor"
           >
             <BenchmarkIndex reduce={reduce} open={showSample} />
-          </section>
+          </motion.section>
           <ReadingGuide reduce={reduce} open={showSample} />
         </main>
       </div>
