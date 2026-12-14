@@ -1,3 +1,4 @@
+import { benchmarks } from "./landing/benchmarks";
 import LocalityLab from "./landing/LocalityLab";
 import Pipeline from "./landing/Pipeline";
 import React from "react";
@@ -6,7 +7,7 @@ import Masthead from "./landing/Masthead";
 import HardwareSequence from "./landing/HardwareSequence";
 import useReducedMotion from "../useReducedMotion";
 import "./landing/landing.css";
-export default function HomePage({ onLaunch }) {
+export default function HomePage({ onLaunch, onSelectBenchmark }) {
   const track = React.useRef(null),
     reduce = useReducedMotion();
   return (
@@ -59,7 +60,10 @@ export default function HomePage({ onLaunch }) {
             <Pipeline reduce={reduce} />
           </section>
           <section id="locality" tabIndex={-1} className="section-anchor">
-            <LocalityLab reduce={reduce} open={onLaunch} />
+            <LocalityLab
+              reduce={reduce}
+              open={(index) => onSelectBenchmark(benchmarks[index].id)}
+            />
           </section>
         </main>
       </div>
