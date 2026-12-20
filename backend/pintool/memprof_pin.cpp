@@ -23,6 +23,21 @@ static std::ofstream trace_out;
 static std::ofstream map_out;
 static std::mutex trace_lock;
 static UINT64 ins_count = 0;
+struct Dependency { UINT32 writes; bool raw; };
+static Dependency threads[65536]{};
+
+static UINT32 register_bit(REG reg) {
+    if (!REG_valid(reg) || !REG_is_gr(reg)) return 0;
+    static const REG regs[] = {REG_RAX, REG_RBX, REG_RCX, REG_RDX, REG_RSI, REG_RDI,
+        REG_RSP, REG_RBP, REG_R8, REG_R9, REG_R10, REG_R11, REG_R12, REG_R13, REG_R14, REG_R15};
+    for (unsigned i = 0; i < 16; ++i)
+        if (REG_FullRegName(reg) == regs[i]) return 1u << i;
+    return 0;
+}
+
+static VOID start_thread(THREADID tid, CONTEXT*, INT32, VOID*) {
+    if (tid < 65536) threads[tid] = {};
+}
 static ADDRINT main_low = 0;
 static ADDRINT main_high = 0;
 
@@ -39,9 +54,10 @@ static void flush_buffer() {
 
 static inline void emit_record(ADDRINT ip, ADDRINT addr, UINT32 size, UINT16 flags, THREADID tid) {
     std::lock_guard<std::mutex> lk(trace_lock);
-    if (KnobMaxIns.Value() > 0 && ins_count >= KnobMaxIns.Value()) {
+    if (KnobMaxIns.Value() > 0 && ins_count > KnobMaxIns.Value()) {
         return;
     }
+    if (tid < 65536 && threads[tid].raw) flags |= TRACE_RAW;
     buffer.push_back(TraceRecord{
         static_cast<uint64_t>(ip),
         static_cast<uint64_t>(addr),
@@ -54,14 +70,23 @@ static inline void emit_record(ADDRINT ip, ADDRINT addr, UINT32 size, UINT16 fla
     }
 }
 
-static VOID PIN_FAST_ANALYSIS_CALL record_ifetch(ADDRINT ip, UINT32 size, THREADID tid) {
+static VOID PIN_FAST_ANALYSIS_CALL record_ifetch(ADDRINT ip, UINT32 size, THREADID tid,
+                                                  UINT32 reads, UINT32 writes) {
+    bool stop;
     {
         std::lock_guard<std::mutex> lk(trace_lock);
-        ++ins_count;
-        if (KnobMaxIns.Value() > 0 && ins_count > KnobMaxIns.Value()) {
-            flush_buffer();
-            PIN_ExitApplication(0);
-        }
+        stop = KnobMaxIns.Value() && ++ins_count > KnobMaxIns.Value();
+        if (stop) flush_buffer();
+    }
+    // Fini takes the trace lock too.
+    if (stop) {
+        PIN_ExitApplication(0);
+        return;
+    }
+    if (tid < 65536) {
+        auto& dep = threads[tid];
+        dep.raw = (reads & dep.writes) != 0;
+        dep.writes = writes;
     }
     emit_record(ip, ip, size, TRACE_IFETCH, tid);
 }
@@ -100,11 +125,16 @@ static VOID Instruction(INS ins, VOID* v) {
         return; // Focus on main executable so libc noise doesn't dominate
     }
 
+    UINT32 reads = 0, writes = 0;
+    for (UINT32 i = 0; i < INS_MaxNumRRegs(ins); ++i)
+        reads |= register_bit(INS_RegR(ins, i));
+    for (UINT32 i = 0; i < INS_MaxNumWRegs(ins); ++i)
+        writes |= register_bit(INS_RegW(ins, i));
     INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)record_ifetch,
                    IARG_FAST_ANALYSIS_CALL,
                    IARG_INST_PTR,
                    IARG_UINT32, static_cast<UINT32>(INS_Size(ins)),
-                   IARG_THREAD_ID,
+                   IARG_THREAD_ID, IARG_UINT32, reads, IARG_UINT32, writes,
                    IARG_END);
 
     UINT32 memOperands = INS_MemoryOperandCount(ins);
@@ -159,6 +189,7 @@ int main(int argc, char* argv[]) {
     map_out.open(KnobMapFile.Value().c_str());
     buffer.reserve(BUF_CAP);
 
+    PIN_AddThreadStartFunction(start_thread, nullptr);
     IMG_AddInstrumentFunction(ImageLoad, nullptr);
     INS_AddInstrumentFunction(Instruction, nullptr);
     PIN_AddFiniFunction(Fini, nullptr);
