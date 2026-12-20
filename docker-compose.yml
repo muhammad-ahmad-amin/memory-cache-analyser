@@ -1,9 +1,13 @@
 services:
   backend:
+    image: memprof-local:latest
+    # Local trusted controller only. Job containers receive no host mounts.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     build:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - PORT=8000

@@ -1,40 +1,50 @@
 import json
 import os
 import subprocess
-import sys
-import tempfile
+import threading
+import time
 import uuid
 from collections import OrderedDict
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BACKEND_DIR / "reporter"))
-from mapper import map_source_attribution  # noqa: E402
+local_runner = None
+if os.environ.get("MEMPROF_RUNNER") == "bubblewrap":
+    from . import local_runner as linux_runner
+    local_runner = linux_runner
 
-SIM_BIN = BACKEND_DIR / "simulator" / "memprof_sim"
-PIN_ROOT = Path(os.environ.get("PIN_ROOT", "/opt/pin"))
-PIN_BIN = PIN_ROOT / "pin"
-PINTOOL_SO = BACKEND_DIR / "pintool" / "obj-intel64" / "memprof_pin.so"
+IMAGE = os.environ.get("MEMPROF_IMAGE", "memprof-local:latest")
 BENCHMARKS_DIR = BACKEND_DIR / "benchmarks"
 
-app = FastAPI(title="memprof API", version="1.0.0")
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    with lock:
+        while TRACE_CACHE:
+            remove(TRACE_CACHE.popitem()[0])
+
+
+app = FastAPI(lifespan=lifespan, title="memprof API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=os.getenv("FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Keep last 8 traces in temp storage for instant What-If re-simulation
-TRACE_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+# One sandbox per trace. Serialize lifecycle changes with replay to avoid
+# evicting a running job. Docker expires even orphaned containers after 15 min.
+lock = threading.Lock()
+TRACE_CACHE: OrderedDict[str, tuple[float, int]] = OrderedDict()
 MAX_CACHED_TRACES = 8
+TTL = 900
 
 
 class SimConfigModel(BaseModel):
@@ -55,44 +65,45 @@ class SimConfigModel(BaseModel):
     max_ins: int = Field(1500000, ge=1000, le=5000000)
 
 
+    @model_validator(mode="after")
+    def validate_geometry(self):
+        for name, value in self.model_dump().items():
+            if name not in ("policy", "bp", "max_ins") and value & (value - 1):
+                raise ValueError(f"{name} must be a power of two")
+        for level, limit in (("l1d", 65536), ("l1i", 131072),
+                             ("l2", 2097152), ("l3", 16777216)):
+            size = getattr(self, level + "_size")
+            ways = getattr(self, level + "_assoc")
+            block = self.l1d_block if level == "l1d" else 64
+            if ways > 16 or size > limit or size < ways * block:
+                raise ValueError(f"Invalid {level} geometry")
+        if self.l1d_block > 64 or self.bp_size > 65536 or max(self.itlb_entries, self.dtlb_entries) > 1024:
+            raise ValueError("Block, predictor or TLB exceeds supported size")
+        return self
+
+
 class AnalyzeRequest(BaseModel):
     code: str = Field(..., min_length=1, max_length=100000)
     config: SimConfigModel = Field(default_factory=SimConfigModel)
 
 
 class WhatIfRequest(BaseModel):
-    trace_id: str
+    trace_id: str = Field(pattern="^[0-9a-f]{32}$")
+    offset: int = Field(0, ge=0, le=100000000)
     config: SimConfigModel
-
-
-def build_sim_cmd(trace_path: str, cfg: SimConfigModel) -> list[str]:
-    return [
-        str(SIM_BIN),
-        "--trace", trace_path,
-        "--l1d-size", str(cfg.l1d_size),
-        "--l1d-assoc", str(cfg.l1d_assoc),
-        "--l1d-block", str(cfg.l1d_block),
-        "--l1i-size", str(cfg.l1i_size),
-        "--l1i-assoc", str(cfg.l1i_assoc),
-        "--l2-size", str(cfg.l2_size),
-        "--l2-assoc", str(cfg.l2_assoc),
-        "--l3-size", str(cfg.l3_size),
-        "--l3-assoc", str(cfg.l3_assoc),
-        "--policy", cfg.policy,
-        "--dtlb-entries", str(cfg.dtlb_entries),
-        "--itlb-entries", str(cfg.itlb_entries),
-        "--bp", cfg.bp,
-        "--bp-size", str(cfg.bp_size),
-    ]
 
 
 @app.get("/api/health")
 def health():
-    return {
-        "status": "ok",
-        "simulator_ready": SIM_BIN.exists(),
-        "pin_ready": PIN_BIN.exists() and PINTOOL_SO.exists(),
-    }
+    try:
+        if local_runner:
+            ready = local_runner.ready()
+        else:
+            docker("image", "inspect", IMAGE, timeout=5)
+            ready = True
+    except HTTPException:
+        ready = False
+    return {"status": "ok" if ready else "offline", "simulator_ready": ready, "pin_ready": ready}
 
 
 @app.get("/api/benchmarks")
@@ -117,133 +128,95 @@ def get_benchmarks():
     return {"benchmarks": items}
 
 
+
+def docker(*args, data=None, timeout=10):
+    try:
+        result = subprocess.run(["docker", *args], input=data, capture_output=True,
+                                timeout=timeout, check=True)
+        return result.stdout
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(408, "Sandbox operation timed out") from exc
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise HTTPException(503, "Docker sandbox unavailable or job exceeded resource limits") from exc
+
+
+def remove(key):
+    if local_runner:
+        return local_runner.remove(key)
+    try:
+        docker("rm", "-f", "memprof-" + key)
+    except HTTPException:
+        # --rm and the container lifetime provide an independent cleanup path.
+        pass
+
+
+def execute(key, req):
+    if local_runner:
+        raw = local_runner.execute(key, req.model_dump_json().encode())
+    else:
+        raw = docker("exec", "-i", "memprof-" + key, "python3", "-m", "api.worker",
+                 data=req.model_dump_json().encode(), timeout=90)
+    try:
+        result = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(502, "Invalid sandbox response") from exc
+    if "error" in result:
+        raise HTTPException(408 if result.get("status") == 408 else 400, result["error"])
+    result["trace_id"] = key
+    return result
+
+
+def expire(key):
+    with lock:
+        if TRACE_CACHE.pop(key, None):
+            remove(key)
+
+
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):
-    if not SIM_BIN.exists():
-        raise HTTPException(status_code=500, detail="C++ simulator binary not built")
-    if not (PIN_BIN.exists() and PINTOOL_SO.exists()):
-        raise HTTPException(
-            status_code=500,
-            detail="Intel Pin / Pintool not found in container",
-        )
-
-    tmpdir = tempfile.mkdtemp(prefix="memprof_")
-    src_path = os.path.join(tmpdir, "program.cpp")
-    bin_path = os.path.join(tmpdir, "program")
-    trace_path = os.path.join(tmpdir, "memprof.trace")
-    map_path = os.path.join(tmpdir, "memprof.map")
-
-    with open(src_path, "w", encoding="utf-8") as f:
-        f.write(req.code)
-
-    # 1. Compile C++ with DWARF debug info (-g)
-    comp = subprocess.run(
-        ["g++", "-std=c++17", "-O2", "-g", src_path, "-o", bin_path],
-        capture_output=True,
-        text=True,
-        timeout=20,
-    )
-    if comp.returncode != 0:
-        raise HTTPException(status_code=400, detail=f"Compilation failed:\n{comp.stderr}")
-
-    # 2. Instrument & run under Intel Pin
-    pin_cmd = [
-        str(PIN_BIN),
-        "-t", str(PINTOOL_SO),
-        "-o", trace_path,
-        "-m", map_path,
-        "-n", str(req.config.max_ins),
-        "--", bin_path,
-    ]
-    try:
-        pin_run = subprocess.run(
-            pin_cmd,
-            capture_output=True,
-            text=True,
-            timeout=25,
-        )
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=408, detail="Program execution timed out under Pin")
-
-    if not os.path.exists(trace_path) or os.path.getsize(trace_path) == 0:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Pin failed to produce trace (rc={pin_run.returncode}): {pin_run.stderr}",
-        )
-
-    # 3. Run C++17 Simulator
-    sim_run = subprocess.run(
-        build_sim_cmd(trace_path, req.config),
-        capture_output=True,
-        text=True,
-        timeout=25,
-    )
-    if sim_run.returncode != 0:
-        raise HTTPException(status_code=500, detail=f"Simulator error: {sim_run.stderr}")
-
-    sim_data = json.loads(sim_run.stdout)
-
-    # 4. ELF/DWARF source attribution
-    attribution = map_source_attribution(bin_path, "program.cpp", map_path, sim_data)
-
-    trace_id = str(uuid.uuid4())[:8]
-    TRACE_CACHE[trace_id] = {
-        "tmpdir": tmpdir,
-        "bin_path": bin_path,
-        "trace_path": trace_path,
-        "map_path": map_path,
-    }
-    if len(TRACE_CACHE) > MAX_CACHED_TRACES:
-        TRACE_CACHE.popitem(last=False)
-
-    return {
-        "trace_id": trace_id,
-        "program_stdout": pin_run.stdout[:2000],
-        "summary": {
-            "total_records": sim_data["total_records"],
-            "stalls": sim_data["stalls"],
-            "caches": sim_data["caches"],
-            "branch": sim_data["branch"],
-        },
-        "l1d_set_misses": sim_data["l1d_set_misses"],
-        "l1d_sets": sim_data["l1d_sets"],
-        "visual_events": sim_data["visual_events"],
-        "line_stats": attribution["line_stats"],
-        "hotspots": attribution["hotspots"],
-    }
+    key = uuid.uuid4().hex
+    with lock:
+        started = time.monotonic()
+        try:
+            if local_runner:
+                local_runner.create(key)
+            else:
+                docker("run", "--detach", "--rm", "--pull=never", "--name", "memprof-" + key,
+                   "--network=none", "--read-only", "--user=10001:10001",
+                   "--cap-drop=ALL", "--security-opt=no-new-privileges",
+                   "--memory=768m", "--memory-swap=768m", "--cpus=1", "--pids-limit=48",
+                   "--ulimit", "fsize=402653184:402653184", "--ulimit", "nofile=256:256",
+                   "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=448m,mode=1777",
+                   "--env", "HOME=/tmp", IMAGE, "sleep", str(TTL))
+            result = execute(key, req)
+        except Exception:
+            remove(key)
+            raise
+        TRACE_CACHE[key] = (started, req.config.max_ins)
+        if local_runner:
+            timer = threading.Timer(TTL, expire, args=(key,))
+            timer.daemon = True
+            timer.start()
+        while len(TRACE_CACHE) > MAX_CACHED_TRACES:
+            remove(TRACE_CACHE.popitem(last=False)[0])
+        return result
 
 
 @app.post("/api/what-if")
 def what_if(req: WhatIfRequest):
-    entry = TRACE_CACHE.get(req.trace_id)
-    if not entry or not os.path.exists(entry["trace_path"]):
-        raise HTTPException(status_code=404, detail="Trace expired; please re-run analysis")
-
-    sim_run = subprocess.run(
-        build_sim_cmd(entry["trace_path"], req.config),
-        capture_output=True,
-        text=True,
-        timeout=25,
-    )
-    if sim_run.returncode != 0:
-        raise HTTPException(status_code=500, detail=f"Simulator error: {sim_run.stderr}")
-
-    sim_data = json.loads(sim_run.stdout)
-    attribution = map_source_attribution(
-        entry["bin_path"], "program.cpp", entry["map_path"], sim_data
-    )
-
-    return {
-        "trace_id": req.trace_id,
-        "summary": {
-            "total_records": sim_data["total_records"],
-            "stalls": sim_data["stalls"],
-            "caches": sim_data["caches"],
-            "branch": sim_data["branch"],
-        },
-        "l1d_set_misses": sim_data["l1d_set_misses"],
-        "l1d_sets": sim_data["l1d_sets"],
-        "visual_events": sim_data["visual_events"],
-        "line_stats": attribution["line_stats"],
-        "hotspots": attribution["hotspots"],
-    }
+    with lock:
+        key = req.trace_id
+        entry = TRACE_CACHE.get(key)
+        if not entry or time.monotonic() - entry[0] >= TTL:
+            if TRACE_CACHE.pop(key, None):
+                remove(key)
+            raise HTTPException(404, "Trace expired. Run analysis again.")
+        if req.config.max_ins != entry[1]:
+            raise HTTPException(400, "Changing the instruction limit requires a fresh capture.")
+        try:
+            return execute(key, req)
+        except HTTPException as exc:
+            if exc.status_code != 400:
+                TRACE_CACHE.pop(key, None)
+                remove(key)
+            raise
