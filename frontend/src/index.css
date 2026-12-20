@@ -4,14 +4,14 @@
   --surface-2: #f1f5f9;
   --border: rgba(15, 23, 42, 0.14);
   --border-strong: rgba(15, 23, 42, 0.28);
-  --text: #0f172a;
-  --text-secondary: #1e293b;
+  --text: #204966;
+  --text-secondary: #335d74;
   --text-muted: #475569;
   --accent: #0369a1;
   --green: #16a34a;
   --red: #dc2626;
   --amber: #d97706;
-  --purple: #7c3aed;
+  --purple: #087569;
 
   --panel: var(--surface);
   --panel-2: var(--surface-2);
@@ -158,8 +158,8 @@ code, pre, textarea.code-input {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #1e293b;
-  border-color: #1e293b;
+  background: #335d74;
+  border-color: #335d74;
 }
 
 /* Home Hero */

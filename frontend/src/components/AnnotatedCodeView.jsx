@@ -37,10 +37,10 @@ export default function AnnotatedCodeView({ code, lineStats, activeLine, onSelec
             return (
               <React.Fragment key={lineNo}>
                 <tr
-                  onClick={() => onSelectLine && onSelectLine(lineNo)}
+                  onClick={() => st?.first_event != null && onSelectLine?.(lineNo)}
                   title={st ? `Click to inspect Line ${lineNo} in Visual Cache & Memory` : undefined}
                   style={{
-                    cursor: onSelectLine ? "pointer" : "default",
+                    cursor: st?.first_event != null ? "pointer" : "default",
                     backgroundColor: isActive
                       ? "rgba(56, 189, 248, 0.18)"
                       : heat > 0.02
@@ -82,7 +82,7 @@ export default function AnnotatedCodeView({ code, lineStats, activeLine, onSelec
                   <td style={{ color: st?.stalls ? "#dc2626" : "#64748b" }}>
                     {st?.stalls ? st.stalls.toLocaleString() : "-"}
                   </td>
-                  <td style={{ color: "#0f172a" }}>{text || " "}</td>
+                  <td style={{ color: "#204966" }}>{text || " "}</td>
                 </tr>
                 {st?.hint && (
                   <tr>

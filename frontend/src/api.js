@@ -19,17 +19,17 @@ export async function runAnalysis(code, config) {
     body: JSON.stringify({ code, config }),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Analysis failed");
+  if (!res.ok) throw new Error((Array.isArray(data.detail) ? data.detail.map(e => e.msg).join(", ") : data.detail) || "Analysis failed");
   return data;
 }
 
-export async function runWhatIf(traceId, config) {
+export async function runWhatIf(traceId, config, offset = 0) {
   const res = await fetch(`${API_BASE}/api/what-if`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ trace_id: traceId, config }),
+    body: JSON.stringify({ trace_id: traceId, config, offset }),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "What-if simulation failed");
+  if (!res.ok) throw new Error((Array.isArray(data.detail) ? data.detail.map(e => e.msg).join(", ") : data.detail) || "What-if simulation failed");
   return data;
 }

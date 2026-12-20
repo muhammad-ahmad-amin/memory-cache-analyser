@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Code2, Activity, GitBranch } from "lucide-react";
 import { fetchBenchmarks, fetchHealth, runAnalysis, runWhatIf } from "./api";
+import { findBranch } from "./playback";
+import Example from "./components/Example";
 import HomePage from "./components/HomePage";
 import useViewNavigation from "./useViewNavigation";
 import Masthead from "./components/landing/Masthead";
@@ -65,8 +67,33 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("source");
-  const [activeLine, setActiveLine] = useState(null);
-  const [jumpToLine, setJumpToLine] = useState(null);
+  const [runId, setRunId] = useState(0);
+  const [position, setPosition] = useState(0);
+  const page = result?.playback;
+  const step = position - (page?.offset || 0);
+  const events = result?.visual_events || [];
+  const activeLine = events[step]?.line;
+
+  const seek = async (index) => {
+    if (loading || index < 0 || index >= page.count) return;
+    const revision = sourceRevision.current;
+    const offset = Math.floor(index / page.page_size) * page.page_size;
+    if (offset !== page.offset) {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await runWhatIf(result.trace_id, result.config, offset);
+        if (revision !== sourceRevision.current) return;
+        setResult({ ...result, ...data });
+      } catch (err) {
+        if (revision === sourceRevision.current) setError(err.message);
+        return false;
+      } finally {
+        if (revision === sourceRevision.current) setLoading(false);
+      }
+    }
+    setPosition(index);
+  };
 
   useEffect(() => {
     fetchHealth()
@@ -77,17 +104,28 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (tab !== "cache" || !result) return;
+    const timer = setTimeout(() => {
+      document
+        .querySelector(".live-workspace .tabs")
+        ?.scrollIntoView({ block: "start" });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [tab, runId]);
+
   const sourceRevision = React.useRef(0);
+  const exampleLine = React.useRef(null);
   const handleBenchChange = (id) => {
     sourceRevision.current++;
+    exampleLine.current = null;
     setLoading(false);
     const found = benchmarks.find((b) => b.id === id);
     setSelectedBench(found ? id : "custom");
     if (found) setCode(found.code);
     setResult(null);
     setTab("source");
-    setActiveLine(null);
-    setJumpToLine(null);
+    setPosition(0);
     setError("");
     if (!found && id !== "custom") {
       setCode("");
@@ -110,8 +148,18 @@ export default function App() {
       const data = replay
         ? await runWhatIf(result.trace_id, config)
         : await runAnalysis(code, config);
-      if (revision === sourceRevision.current)
-        setResult((prev) => (replay ? { ...prev, ...data } : data));
+      if (revision === sourceRevision.current) {
+        const start = data.visual_events.findIndex(
+          (e) =>
+            exampleLine.current !== null &&
+            e.line === exampleLine.current &&
+            e.kind === "READ",
+        );
+        setPosition(Math.max(0, start));
+        setTab("cache");
+        setRunId((id) => id + 1);
+        setResult((prev) => ({ ...(replay ? prev : {}), ...data, config }));
+      }
     } catch (err) {
       if (revision === sourceRevision.current)
         setError(err.message || "Analysis failed");
@@ -124,6 +172,13 @@ export default function App() {
       <HomePage
         onLaunch={() => setView("analyzer")}
         onSelectBenchmark={openBenchmarkInAnalyzer}
+        onExample={(source, line) => {
+          handleBenchChange("custom");
+          exampleLine.current = line;
+          setCode(source);
+          setConfig(DEFAULT_CONFIG);
+          setView("analyzer");
+        }}
       />
     );
   }
@@ -133,7 +188,7 @@ export default function App() {
   const status = !health
     ? "Checking backend"
     : ready
-      ? "Pin and simulator ready"
+      ? "Ready to run"
       : health.status === "ok"
         ? "Profiling tools unavailable"
         : "Backend offline";
@@ -146,7 +201,7 @@ export default function App() {
       </div>
       <main className="app-shell live-workspace">
         <header className="workspace-heading">
-          <h1 tabIndex={-1}>Trace workspace</h1>
+          <h1 tabIndex={-1}>Workspace</h1>
           <span className="status-dot" role="status">
             <span className={"dot " + (ready ? "ok" : health ? "err" : "")} />
             {status}
@@ -157,7 +212,7 @@ export default function App() {
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="card">
               <h2>
-                <Code2 size={16} /> C / C++ Source Input
+                <Code2 size={16} /> Source code
               </h2>
               <div className="field" style={{ marginBottom: 10 }}>
                 <label htmlFor="live-benchmark">Benchmark preset</label>
@@ -194,7 +249,10 @@ export default function App() {
               onRun={() => submitTrace(false)}
               onWhatIf={() => submitTrace(true)}
               loading={loading}
-              hasTrace={Boolean(result?.trace_id)}
+              hasTrace={
+                Boolean(result?.trace_id) &&
+                result.config.max_ins === config.max_ins
+              }
             />
           </div>
 
@@ -206,19 +264,24 @@ export default function App() {
             )}
 
             {!result ? (
-              <div className="card workspace-empty">
-                <Activity size={28} aria-hidden="true" />
-                <h2>Run your first trace</h2>
+              <div className="workspace-start">
+                <h2>{loading ? "Running your code…" : "How a read works"}</h2>
                 <p>
-                  Choose a benchmark or paste C++ source, set the cache and
-                  branch predictor, then select{" "}
-                  <strong>Compile &amp; Analyze</strong> to see the results
-                  here.
+                  {loading
+                    ? "Collecting memory accesses and matching them to your source lines."
+                    : "Step through this example, or select Compile & Analyze to follow your own program."}
                 </p>
+                <Example />
               </div>
             ) : (
               <>
-                <SummaryCards summary={result.summary} />
+                {result.config !== config && (
+                  <p role="status">
+                    {result.config.max_ins !== config.max_ins
+                      ? "Run a fresh analysis to change the instruction limit."
+                      : "Results show the last run. Select What-If to apply the new settings."}
+                  </p>
+                )}
 
                 <div className="tabs">
                   <button
@@ -226,21 +289,30 @@ export default function App() {
                     onClick={() => setTab("source")}
                   >
                     <Code2 size={14} style={{ verticalAlign: "middle" }} />{" "}
-                    Exact Source Lines
+                    Source lines
                   </button>
                   <button
                     className={`tab ${tab === "cache" ? "active" : ""}`}
                     onClick={() => setTab("cache")}
                   >
                     <Activity size={14} style={{ verticalAlign: "middle" }} />{" "}
-                    Visual Cache &amp; Memory
+                    CPU &amp; memory
                   </button>
                   <button
                     className={`tab ${tab === "branch" ? "active" : ""}`}
-                    onClick={() => setTab("branch")}
+                    disabled={loading}
+                    onClick={() => {
+                      if (events[step]?.kind !== "BRANCH") {
+                        const next = findBranch(events, page, step, 1);
+                        seek(
+                          next >= 0 ? next : findBranch(events, page, step, -1),
+                        );
+                      }
+                      setTab("branch");
+                    }}
                   >
                     <GitBranch size={14} style={{ verticalAlign: "middle" }} />{" "}
-                    Branching &amp; Hotspots
+                    Branches
                   </button>
                 </div>
 
@@ -258,21 +330,23 @@ export default function App() {
                         lineStats={result.line_stats}
                         activeLine={activeLine}
                         onSelectLine={(lineNo) => {
-                          setActiveLine(lineNo);
-                          setJumpToLine({ line: lineNo, ts: Date.now() });
+                          seek(result.line_stats[lineNo].first_event);
                           setTab("cache");
                         }}
                       />
                     )}
                     {tab === "cache" && (
                       <CacheVisualizer
+                        key={runId}
+                        code={code}
                         l1dSets={result.l1d_sets}
-                        l1dSetMisses={result.l1d_set_misses}
-                        visualEvents={result.visual_events}
-                        caches={result.summary?.caches}
-                        config={config}
-                        jumpToLine={jumpToLine}
-                        onActiveLineChange={setActiveLine}
+                        visualEvents={events}
+                        caches={result.summary.caches}
+                        config={result.config}
+                        page={page}
+                        step={step}
+                        seek={seek}
+                        loading={loading}
                       />
                     )}
                     {tab === "branch" && (
@@ -280,11 +354,20 @@ export default function App() {
                         branch={result.summary.branch}
                         hotspots={result.hotspots}
                         lineStats={result.line_stats}
-                        config={config}
+                        config={result.config}
+                        current={events[step]}
+                        previous={findBranch(events, page, step, -1)}
+                        next={findBranch(events, page, step, 1)}
+                        seek={seek}
+                        loading={loading}
                       />
                     )}
                   </motion.div>
                 </AnimatePresence>
+                <details className="more-trace">
+                  <summary>Full run statistics</summary>
+                  <SummaryCards summary={result.summary} />
+                </details>
               </>
             )}
           </div>

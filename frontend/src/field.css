@@ -1,0 +1,439 @@
+:root {
+  --paper: #faf9f3;
+  --ink: #194866;
+  --accent: #106286;
+  --text: var(--ink);
+  --text-secondary: #3f6274;
+  --text-muted: #526f7c;
+  --border: #c8d7d5;
+  --bg: var(--paper);
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+  --rust: #ad471e;
+  --sea: #087569;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+.memprof {
+  --ink: #194866;
+  --rule: var(--border);
+  --blue: var(--accent);
+  background: var(--paper);
+}
+.memprof .wrap,
+.live-workspace {
+  max-width: 1380px;
+  padding-inline: clamp(18px, 5vw, 78px);
+}
+.memprof .mast {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  min-height: 76px;
+}
+.memprof .mast-links {
+  justify-self: center;
+}
+.memprof .mast-links a,
+.memprof .identity,
+.memprof .mast-links a:hover {
+  color: var(--ink);
+}
+.memprof .mast-links a:after {
+  background: #df6a36;
+  height: 2px;
+}
+.memprof .identity {
+  font-weight: 700;
+  letter-spacing: -1.4px;
+  font-size: 27px;
+}
+.memprof .memory-mark {
+  transform: skewY(-15deg);
+  gap: 3px;
+}
+.memprof .memory-mark i {
+  height: 5px;
+  background: #167996;
+}
+.memprof .memory-mark i:first-child {
+  background: #d96431;
+}
+.memprof .worklink {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid #72a0aa;
+  border-radius: 5px;
+}
+.memprof .worklink:hover {
+  background: #e2efea;
+}
+.memprof .intro-hero {
+  padding-block: clamp(40px, 4.3vw, 70px);
+  grid-template-columns: 1fr 1.12fr;
+  gap: 2vw;
+}
+.memprof .micro,
+.map-heading,
+.journey-top,
+.step-count {
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.memprof .eyebrow {
+  color: var(--rust);
+}
+.memprof .intro-hero h1,
+.memprof .work h1,
+.live-workspace .workspace-heading h1 {
+  font: 400 clamp(46px, 6.1vw, 88px)/1.02 var(--serif);
+  letter-spacing: -0.056em;
+  color: var(--ink);
+}
+.memprof .intro-hero h1 em {
+  color: var(--sea);
+  font-weight: 400;
+}
+.memprof .lede {
+  color: var(--text-secondary);
+  max-width: 37ch;
+  font-size: clamp(17px, 1.4vw, 20px);
+}
+.memprof .actions {
+  margin-top: 30px;
+  gap: 25px;
+}
+.memprof .cta,
+.memprof .link,
+.example-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+.memprof .cta,
+.memprof .endcap .cta,
+.live-workspace .btn.primary {
+  border-radius: 5px;
+  background: var(--accent);
+  color: white;
+}
+.memprof .cta:hover,
+.live-workspace .btn.primary:hover {
+  background: #0d7277;
+}
+.memprof .walk-spread,
+.memprof .method,
+.memprof .spread,
+.memprof .bench-index,
+.memprof .endcap {
+  padding: clamp(38px, 5vw, 76px) 0;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+  border-radius: 0;
+}
+.walk-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 6%;
+  align-items: center;
+}
+.memprof main h2,
+.memprof .spread h2,
+.memprof .endcap h2,
+.workspace-start h2 {
+  font: 400 clamp(35px, 3.8vw, 56px)/1.06 var(--serif);
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  margin: 14px 0 22px;
+}
+.memprof .explain,
+.workspace-start p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+.memprof .stage-copy p,
+.memprof .route-step,
+.memprof .endcap p,
+.memprof .endcap .micro {
+  color: var(--text-secondary);
+}
+.memprof .stage-stop {
+  background: var(--sea);
+}
+.memprof .stage-packet {
+  background: #d36634;
+}
+.memprof .step-nav,
+.memprof .mode-switch,
+.mode-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0;
+  border: 1px solid #aabfc3;
+  border-radius: 5px;
+  background: white;
+  overflow: hidden;
+}
+.memprof .step-nav button,
+.memprof .mode-switch button,
+.mode-switch button {
+  cursor: pointer;
+  font:
+    600 14px "Segoe UI",
+    sans-serif;
+  padding: 7px 13px;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  border-radius: 0;
+}
+.memprof .step-nav button[aria-pressed="true"],
+.memprof .mode-switch button[aria-pressed="true"],
+.mode-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.memprof .work {
+  max-width: 960px;
+  margin: auto;
+  padding: 54px 0;
+}
+.memprof .work h1 {
+  font-size: clamp(40px, 5vw, 60px);
+}
+.memprof .result h2 {
+  font-size: 32px;
+}
+.memprof pre,
+.memprof .catalog-reader,
+.memprof .matrix-panel {
+  background: #edf4f2;
+  color: var(--ink);
+  border-radius: 6px;
+}
+.memprof .catalog-reader .source-lines {
+  background: transparent;
+}
+.memprof .stat,
+.memprof .result {
+  border-radius: 6px;
+}
+.memprof .stat strong {
+  font: 400 40px var(--serif);
+}
+.memprof .work select {
+  appearance: auto;
+}
+.memprof .work .example {
+  max-width: 680px;
+  margin: 20px auto 0;
+}
+.live-workspace .workspace-heading h1 {
+  font-size: clamp(36px, 3.7vw, 52px);
+}
+.live-workspace .grid-main {
+  grid-template-columns: minmax(300px, 0.46fr) minmax(0, 1fr);
+  gap: clamp(20px, 2.6vw, 44px);
+}
+.live-workspace .card,
+.workspace-start,
+.more-trace {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fffefa;
+  padding: 20px;
+}
+.workspace-start h2 {
+  margin: 0 0 8px;
+  font-size: 34px;
+}
+.live-workspace .card h2,
+.live-workspace .card h3 {
+  font-weight: 600;
+  font-size: 17px;
+}
+.live-workspace .field label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.live-workspace .field select,
+.live-workspace .code-input {
+  background: white;
+  border: 1px solid #c4d4d5;
+  border-radius: 4px;
+}
+.live-workspace .code-input {
+  line-height: 1.58;
+  min-height: 245px;
+  display: block;
+  white-space: pre;
+  overflow: auto;
+  color: #275875;
+}
+.live-workspace .field select {
+  padding: 8px;
+  font-size: 14px;
+}
+.live-workspace summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.settings details {
+  margin-top: 12px;
+}
+.settings details[open] summary {
+  margin-bottom: 14px;
+}
+.live-workspace .btn {
+  color: var(--accent);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: white;
+}
+.live-workspace .btn:hover {
+  background: #dfefeb;
+}
+.live-workspace .btn.primary {
+  flex: 1;
+  justify-content: center;
+  font-size: 15px;
+  min-height: 44px;
+}
+.live-workspace .tabs {
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 12px;
+  gap: 20px;
+}
+.live-workspace .tab,
+.live-workspace .tab.active {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 10px 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.live-workspace .tab.active {
+  border-color: var(--sea);
+  color: var(--sea);
+}
+.more-trace {
+  margin-top: 12px;
+  padding: 14px 18px;
+}
+.more-trace[open] summary {
+  margin-bottom: 18px;
+}
+.more-trace .card {
+  margin-top: 16px;
+}
+.live-workspace .trace-view {
+  gap: 0 !important;
+}
+.live-workspace .trace-controls {
+  padding: 16px;
+}
+.play-actions > .btn:first-child {
+  background: var(--accent);
+  color: white;
+}
+input[type="range"] {
+  accent-color: var(--sea);
+}
+.status-dot .dot.ok {
+  background: var(--sea);
+}
+@media (max-width: 1040px) {
+  .live-workspace .grid-main {
+    grid-template-columns: 1fr;
+  }
+  .memprof .intro-hero h1 {
+    font-size: 6vw;
+  }
+}
+@media (max-width: 780px) {
+  .memprof .intro-hero,
+  .memprof .walk-spread {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .memprof .intro-hero h1 {
+    font-size: clamp(43px, 11vw, 68px);
+  }
+  .memprof .mast {
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .memprof .mast-links {
+    justify-self: start;
+    border-color: var(--rule);
+  }
+  .memprof .actions {
+    gap: 16px;
+  }
+  .memprof .actions .cta {
+    padding: 11px 13px;
+  }
+  .memprof .actions .link,
+  .memprof .actions .cta {
+    font-size: 14px;
+  }
+  .live-workspace .tabs {
+    gap: 13px;
+  }
+  .live-workspace .tab {
+    font-size: 13px;
+  }
+  .workspace-start,
+  .live-workspace .trace-controls {
+    padding: 10px;
+  }
+  .live-workspace .play-actions .btn {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .live-workspace .grid-main {
+    gap: 12px;
+  }
+  .memprof .work .result {
+    padding: 12px;
+  }
+}
+
+.live-workspace .play-actions > .btn:first-child {
+  min-width: 83px;
+  justify-content: center;
+}
+.live-workspace .play-actions {
+  flex: 1;
+  justify-content: flex-end;
+}
+@media (max-width: 840px) {
+  .live-workspace .play-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}

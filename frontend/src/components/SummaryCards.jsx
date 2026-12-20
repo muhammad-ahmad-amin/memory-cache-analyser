@@ -119,7 +119,7 @@ export default function SummaryCards({ summary }) {
             initial={{ width: 0 }}
             animate={{ width: `${(stalls.tlb / totalStalls) * 100}%` }}
             transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
-            style={{ background: "#7c3aed" }}
+            style={{ background: "#087569" }}
             title={`TLB Stalls: ${stalls.tlb}`}
           />
           <motion.div
@@ -145,7 +145,7 @@ export default function SummaryCards({ summary }) {
             {stalls.cache.toLocaleString()} cyc ({((stalls.cache / totalStalls) * 100).toFixed(1)}%)
           </span>
           <span>
-            <strong style={{ color: "#7c3aed" }}>● TLB:</strong>{" "}
+            <strong style={{ color: "#087569" }}>● TLB:</strong>{" "}
             {stalls.tlb.toLocaleString()} cyc ({((stalls.tlb / totalStalls) * 100).toFixed(1)}%)
           </span>
           <span>
