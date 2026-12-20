@@ -1,3 +1,4 @@
+import re
 import subprocess
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
@@ -20,7 +21,7 @@ def parse_module_map(map_path: str) -> Tuple[int, int, int]:
 
 
 def resolve_ips_with_addr2line(
-    binary_path: str, ips: List[str], load_offset: int
+    binary_path: str, ips: List[str], load_offset: int, source_filename: str = "program.cpp"
 ) -> Dict[str, Tuple[str, str, int]]:
     """Batch-resolve hex IPs to (function, file, line) using addr2line."""
     if not ips:
@@ -34,7 +35,7 @@ def resolve_ips_with_addr2line(
 
     try:
         proc = subprocess.run(
-            ["addr2line", "-e", binary_path, "-f", "-C", "-i"],
+            ["addr2line", "-e", binary_path, "-a", "-f", "-C", "-i"],
             input="\n".join(adjusted) + "\n",
             capture_output=True,
             text=True,
@@ -43,27 +44,29 @@ def resolve_ips_with_addr2line(
     except Exception:
         return {}
 
-    lines = proc.stdout.splitlines()
-    result: Dict[str, Tuple[str, str, int]] = {}
-    # addr2line -f outputs pairs of lines: function_name \n file:line
-    idx = 0
-    for ip_hex in ips:
-        if idx + 1 >= len(lines):
-            break
-        func = lines[idx].strip()
-        loc = lines[idx + 1].strip()
-        idx += 2
+    # -a delimits variable-length inline stacks. Prefer the first user frame.
+    frames = defaultdict(list)
+    address = None
+    function = None
+    for raw in proc.stdout.splitlines():
+        line = raw.strip()
+        if re.fullmatch(r"0x[0-9a-fA-F]+", line):
+            address = int(line, 16)
+            function = None
+        elif function is None:
+            function = line
+        elif address is not None:
+            path, _, location = line.rpartition(":")
+            match = re.match(r"[0-9]+", location)
+            frames[address].append((function, path, int(match[0]) if match else 0))
+            function = None
 
-        file_path = "??"
-        line_no = 0
-        if ":" in loc:
-            fpart, lpart = loc.rsplit(":", 1)
-            file_path = fpart
-            lpart_clean = lpart.split()[0]
-            if lpart_clean.isdigit():
-                line_no = int(lpart_clean)
-
-        result[ip_hex] = (func, file_path, line_no)
+    result = {}
+    for ip, adjusted_ip in zip(ips, adjusted):
+        stack = frames.get(int(adjusted_ip, 16))
+        if stack:
+            result[ip] = next((f for f in stack if f[2] and
+                               f[1].rsplit("/", 1)[-1] == source_filename), stack[0])
     return result
 
 
@@ -105,7 +108,7 @@ def map_source_attribution(
     ip_stats: Dict[str, Dict[str, int]] = sim_output.get("ip_stats", {})
     load_offset, _, _ = parse_module_map(map_path)
     ips = list(ip_stats.keys())
-    resolved = resolve_ips_with_addr2line(binary_path, ips, load_offset)
+    resolved = resolve_ips_with_addr2line(binary_path, ips, load_offset, source_filename)
 
     line_agg: Dict[int, Dict[str, Any]] = defaultdict(
         lambda: {
@@ -157,9 +160,12 @@ def map_source_attribution(
             ):
                 fa[k] += st.get(k, 0)
 
-        if lno > 0 and (source_filename in fpath or fpath.endswith("program.cpp")):
+        if lno > 0 and fpath.rsplit("/", 1)[-1] == source_filename:
             la = line_agg[lno]
             la["line"] = lno
+            first = st.get("first_event", -1)
+            if first >= 0:
+                la["first_event"] = min(first, la.get("first_event", first))
             if not la["function"] and func != "??":
                 la["function"] = func
             for k in (
@@ -189,7 +195,7 @@ def map_source_attribution(
     # Map visual_events IPs to source line numbers for UI
     for ev in sim_output.get("visual_events", []):
         _, fpath, lno = resolved.get(ev["ip"], ("??", "??", 0))
-        ev["line"] = lno if (lno > 0 and source_filename in fpath) else None
+        ev["line"] = lno if (lno > 0 and fpath.rsplit("/", 1)[-1] == source_filename) else None
 
     return {
         "line_stats": {str(item["line"]): item for item in line_list},

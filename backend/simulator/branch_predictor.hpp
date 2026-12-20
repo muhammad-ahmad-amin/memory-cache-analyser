@@ -22,6 +22,11 @@ struct BranchStats {
     uint64_t mispredicted = 0;
 };
 
+struct Prediction {
+    uint32_t index, history;
+    unsigned before, after;
+};
+
 class BranchPredictor {
 public:
     explicit BranchPredictor(const BranchConfig& cfg);
@@ -29,6 +34,7 @@ public:
     // Returns true if prediction was correct
     bool predict_and_update(uint64_t ip, bool actual_taken);
 
+    Prediction last() const { return last_; }
     const BranchStats& stats() const { return stats_; }
 
 private:
@@ -38,6 +44,7 @@ private:
     uint32_t ghr_mask_ = 0;
     std::vector<uint8_t> table_; // 2-bit saturating counters (0..3)
     BranchStats stats_;
+    Prediction last_{};
 };
 
 } // namespace memprof

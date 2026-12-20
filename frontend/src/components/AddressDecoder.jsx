@@ -119,7 +119,7 @@ export default function AddressDecoder({ current, config, step }) {
             <span>TAG</span>
             <span>{tagBits} bits (63..{indexBits + offsetBits})</span>
           </div>
-          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
+          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#204966" }}>
             {tagHex}
           </div>
           <div style={{ padding: "0 10px 8px", fontSize: "0.7rem", color: "#475569" }}>
@@ -134,15 +134,15 @@ export default function AddressDecoder({ current, config, step }) {
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.18, delay: 0.05 }}
           style={{
-            border: "1.5px solid #7c3aed",
+            border: "1.5px solid #087569",
             borderRadius: 6,
-            background: "#f5f3ff",
+            background: "#edf7ef",
             overflow: "hidden",
           }}
         >
           <div
             style={{
-              background: "#7c3aed",
+              background: "#087569",
               color: "#ffffff",
               fontSize: "0.72rem",
               fontWeight: 700,
@@ -154,10 +154,10 @@ export default function AddressDecoder({ current, config, step }) {
             <span>SET INDEX</span>
             <span>{indexBits}b</span>
           </div>
-          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
+          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#204966" }}>
             Set {indexVal}
           </div>
-          <div style={{ padding: "0 10px 8px", fontSize: "0.7rem", color: "#5b21b6" }}>
+          <div style={{ padding: "0 10px 8px", fontSize: "0.7rem", color: "#116757" }}>
             0b{indexBin}
           </div>
         </motion.div>
@@ -189,7 +189,7 @@ export default function AddressDecoder({ current, config, step }) {
             <span>OFFSET</span>
             <span>{offsetBits}b</span>
           </div>
-          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
+          <div style={{ padding: "8px 10px", fontSize: "0.85rem", fontWeight: 700, color: "#204966" }}>
             +{offsetVal} B
           </div>
           <div style={{ padding: "0 10px 8px", fontSize: "0.7rem", color: "#475569" }}>

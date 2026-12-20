@@ -1,0 +1,8 @@
+**/__pycache__
+**/*.o
+**/*.trace
+**/*.map
+**/obj-intel64
+simulator/test_simulator
+simulator/memprof_sim
+**/.env*

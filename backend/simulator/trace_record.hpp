@@ -4,6 +4,7 @@
 namespace memprof {
 
 enum TraceFlags : uint16_t {
+    TRACE_RAW              = 1 << 5, // previous instruction wrote a register read here
     TRACE_IFETCH           = 1 << 0,
     TRACE_MEM_READ         = 1 << 1,
     TRACE_MEM_WRITE        = 1 << 2,

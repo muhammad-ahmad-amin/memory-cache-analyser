@@ -14,8 +14,27 @@ Simulator::Simulator(const SimulatorConfig& cfg)
       bp_(cfg.branch) {}
 
 void Simulator::record_visual_event(const VisualEvent& ev) {
-    if (visual_events_.size() < cfg_.max_visual_events) {
+    const auto i = playback_.count++;
+    auto& first = ip_stats_[ev.ip].first_event;
+    if (first < 0) first = i;
+    const bool branch = ev.kind == "BRANCH";
+    const bool miss = branch ? !ev.branch_correct : !ev.l1_hit;
+    if (miss && playback_.first_miss < 0) playback_.first_miss = i;
+    if (i < cfg_.offset) {
+        if (branch) playback_.previous_branch = i;
+    } else if (visual_events_.size() == cfg_.page_size) {
+        if (branch && playback_.next_branch < 0) playback_.next_branch = i;
+        if (miss && playback_.next_miss < 0) playback_.next_miss = i;
+    } else {
         visual_events_.push_back(ev);
+    }
+}
+
+// Checkpoint before the first event, including split accesses.
+void Simulator::snapshot() {
+    if (playback_.count == cfg_.offset) {
+        playback_.sets = l1d_.sets();
+        playback_.misses = l1d_.set_misses();
     }
 }
 
@@ -80,6 +99,17 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
 
     for (uint64_t line = start_line; line <= end_line; ++line) {
         uint64_t line_addr = line * line_size;
+        snapshot();
+        if (line != start_line) {
+            ev_stalls = 0;
+            dtlb_hit = true;
+            if (line_addr % cfg_.dtlb.page_size == 0 && !(dtlb_hit = dtlb_.access(line_addr))) {
+                ++st.dtlb_misses;
+                ev_stalls = cfg_.latency.tlb_miss;
+                st.stall_cycles += ev_stalls;
+                tlb_stalls_ += ev_stalls;
+            }
+        }
         AccessResult r1 = l1d_.access(line_addr, is_write);
         bool l2_hit = true;
         bool l3_hit = true;
@@ -103,14 +133,14 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
             }
             st.stall_cycles += penalty;
             cache_stalls_ += penalty;
-            if (line == start_line) ev_stalls += penalty;
+            ev_stalls += penalty;
         }
 
-        if (line == start_line) {
+        {
             VisualEvent ev;
             ev.seq = total_records_;
             ev.ip = ip;
-            ev.addr = addr;
+            ev.addr = line == start_line ? addr : line_addr;
             ev.kind = is_write ? "WRITE" : "READ";
             ev.l1_hit = r1.hit;
             ev.l2_hit = l2_hit;
@@ -126,17 +156,8 @@ void Simulator::handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bo
                 ev.hazard = "MEM_STALL";
             } else if (!dtlb_hit) {
                 ev.hazard = "TLB_STALL";
-            } else if (prev_was_read_ && line_addr == last_read_line_) {
-                ev.hazard = "RAW_FORWARD";
-            } else {
-                ev.hazard = "NONE";
             }
-            if (!is_write) {
-                last_read_line_ = line_addr;
-                prev_was_read_ = true;
-            } else {
-                prev_was_read_ = false;
-            }
+            ev.dependency = dependency_;
             record_visual_event(ev);
         }
     }
@@ -167,12 +188,15 @@ void Simulator::handle_branch(uint64_t ip, uint64_t target, bool taken) {
     ev.itlb_hit = last_itlb_hit_;
     ev.stall_cycles = ev_stalls;
     ev.hazard = correct ? "NONE" : "CONTROL_FLUSH";
-    prev_was_read_ = false;
+    ev.prediction = bp_.last();
+    ev.dependency = dependency_;
+    snapshot();
     record_visual_event(ev);
 }
 
 void Simulator::process(const TraceRecord& rec) {
     ++total_records_;
+    dependency_ = (rec.flags & TRACE_RAW) != 0;
     if (rec.flags & TRACE_IFETCH) {
         handle_ifetch(rec.ip, rec.size);
     }

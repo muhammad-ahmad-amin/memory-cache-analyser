@@ -36,6 +36,7 @@ bool BranchPredictor::predict_and_update(uint64_t ip, bool actual_taken) {
         if (counter > 0) table_[idx] = counter - 1;
     }
 
+    last_ = {idx, ghr_, counter, table_[idx]};
     ghr_ = ((ghr_ << 1) | (actual_taken ? 1u : 0u)) & ghr_mask_;
     return correct;
 }

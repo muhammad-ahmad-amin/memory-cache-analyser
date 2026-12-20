@@ -1,0 +1,488 @@
+.example {
+  min-width: 0;
+}
+.example-actions,
+.journey-top,
+.lesson,
+.lesson nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.example-actions {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.example .mode-switch {
+  margin: 0;
+}
+.example .example-play {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+}
+.journey {
+  container-type: inline-size;
+  background: #fffefa;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.trace-controls .journey {
+  border: 0;
+  margin-top: 6px;
+}
+.journey-top {
+  color: var(--text-secondary);
+  padding: 14px 20px;
+  flex-wrap: wrap;
+}
+.journey-top strong {
+  color: var(--rust);
+}
+.source-strip {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  background: #f1f5ef;
+  padding: 9px 20px;
+}
+.source-strip span {
+  font: 13px var(--mono);
+  white-space: nowrap;
+  color: var(--sea);
+}
+.source-strip code {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.journey-map {
+  padding: 16px 4% 24px;
+}
+.map-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--sea);
+}
+.map-heading span {
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.map-heading.lower {
+  position: relative;
+  margin: 18px 0 10px;
+  min-height: 32px;
+  align-items: center;
+  padding-right: 36%;
+}
+.cpu-row,
+.memory-row {
+  display: grid;
+  grid-template-columns: repeat(4, 14% 7.5%) 14%;
+  align-items: center;
+  justify-items: center;
+  margin-top: 14px;
+}
+.memory-row {
+  grid-template-columns: repeat(3, 14% 7.5%) 14%;
+  margin-top: 0;
+}
+.station {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  position: relative;
+  justify-items: center;
+  color: #5e7985;
+}
+.station b {
+  font-size: clamp(11px, 2.5cqw, 15px);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.station small {
+  font: clamp(10px, 2cqw, 13px)/1.2 var(--mono);
+  min-height: 1.2em;
+  white-space: nowrap;
+}
+.station .glyph {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #c3d4d8;
+  color: #72909c;
+  width: 100%;
+  max-width: 80px;
+  height: clamp(36px, 8cqw, 54px);
+  border-radius: 5px;
+  background: #f5f8f7;
+}
+.station.seen,
+.station.found {
+  color: var(--sea);
+}
+.seen .glyph,
+.found .glyph {
+  background: #e1f4ec;
+  border-color: #80c7b2;
+  color: var(--sea);
+}
+.station.missed {
+  color: #a24921;
+}
+.missed .glyph {
+  background: #fff0dd;
+  color: #bf5928;
+  border-color: #dea887;
+}
+.station.here {
+  color: var(--accent);
+}
+.here .glyph {
+  background: #16688d;
+  color: white;
+  border-color: #16688d;
+  box-shadow: 0 0 0 4px #d4e9f1;
+}
+.cpu-row > svg,
+.memory-row > svg,
+.bridge svg {
+  color: #b4c8cd;
+  width: 68%;
+  max-width: 28px;
+  height: auto;
+  stroke-width: 1.7;
+}
+.cpu-row > svg {
+  margin-bottom: 22px;
+}
+.memory-row > svg {
+  margin-bottom: 40px;
+}
+.bridge {
+  position: absolute;
+  left: 64.5%;
+  width: 14%;
+  top: 0;
+  text-align: center;
+}
+.journey-map .crossed,
+.bridge.crossed svg {
+  color: var(--sea);
+}
+.silicon-bank {
+  width: 65%;
+  display: flex;
+  gap: 3px;
+  height: 51%;
+}
+.silicon-bank i {
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+  flex: 1;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    currentColor 3px 4px
+  );
+}
+.silicon-bank.ram {
+  gap: 2px;
+  border: 1px solid currentColor;
+  padding: 2px;
+}
+.silicon-bank.ram i {
+  background: currentColor;
+  border: none;
+}
+.lesson {
+  background: #edf5f2;
+  align-items: center;
+  padding: 18px 20px;
+  min-height: 132px;
+  border-top: 1px solid #d0e0da;
+}
+.lesson strong {
+  display: block;
+  font: 400 clamp(21px, 4.3cqw, 29px)/1.2 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 4px 0;
+}
+.lesson .step-count {
+  color: var(--sea);
+}
+.journey .lesson p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 61ch;
+}
+.lesson nav button {
+  border: 1px solid #aac7c5;
+  background: #fffefa;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--sea);
+}
+.lesson nav button:hover {
+  background: #d8efea;
+}
+.lesson nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lesson nav button svg {
+  width: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .here .glyph {
+    animation: focus-in 0.36s ease-out;
+  }
+  .journey-map svg.crossed {
+    animation: send 0.48s ease-out;
+  }
+  @keyframes focus-in {
+    from {
+      transform: translateY(3px);
+      box-shadow: none;
+    }
+  }
+  @keyframes send {
+    from {
+      stroke-dasharray: 2 26;
+      stroke-dashoffset: 26;
+    }
+    to {
+      stroke-dasharray: 26 0;
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@container (max-width:500px) {
+  .map-heading span {
+    font-size: 12px;
+  }
+  .map-heading.lower {
+    display: block;
+    margin: 14px 0;
+  }
+  .map-heading.lower span {
+    display: block;
+  }
+  .journey-top,
+  .source-strip,
+  .lesson {
+    padding: 12px;
+  }
+  .lesson {
+    align-items: start;
+    min-height: 154px;
+    position: relative;
+  }
+  .lesson nav {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .lesson nav button {
+    width: 30px;
+    height: 30px;
+  }
+  .lesson strong {
+    margin-top: 14px;
+  }
+  .journey .lesson p {
+    font-size: 14px;
+  }
+  .journey-map {
+    padding: 14px 3%;
+  }
+  .station .glyph svg {
+    width: 20px;
+  }
+  .station b {
+    font-size: 10px;
+  }
+  .station small {
+    font-size: 9px;
+  }
+}
+.engineering {
+  margin-block: 18px;
+}
+.engineering h3 {
+  margin-top: 22px !important;
+}
+.silicon-scroll {
+  overflow-x: auto;
+  background: #f3f8f6;
+}
+.silicon {
+  display: block;
+  min-width: 750px;
+  width: 100%;
+}
+.cpu-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cpu-modes button,
+.die-readout button {
+  border: 1px solid var(--border);
+  padding: 6px 9px;
+  background: white;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--accent);
+}
+.cpu-modes button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.silk,
+.chip-state {
+  font:
+    600 13px Consolas,
+    monospace;
+  letter-spacing: 0.45px;
+}
+.chip-state {
+  font-size: 14px;
+}
+.die-module {
+  cursor: pointer;
+  outline: none;
+}
+.die-module:hover .die-rim,
+.die-module:focus-visible .die-rim {
+  stroke: white;
+  stroke-width: 2.5;
+}
+.die-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding: 11px 18px;
+  min-height: 50px;
+  align-items: center;
+  font-size: 14px;
+  background: #e7f2ee;
+  color: #355671;
+}
+.die-readout strong {
+  color: #165676;
+}
+.die-readout button {
+  padding: 3px 6px;
+  margin-left: auto;
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .hardware-views button,
+  .cpu-modes button {
+    font-size: 12px;
+    padding: 6px 5px;
+  }
+  .trace-board .silicon {
+    min-width: 760px;
+  }
+}
+
+.focus-hazard .operand-bus,
+.focus-hazard .control-bus,
+.focus-pipeline .hazard-bus,
+.focus-pipeline .control-bus,
+.focus-control .hazard-bus,
+.focus-control .operand-bus {
+  opacity: 0.24;
+}
+.focus-hazard .hazard-bus,
+.focus-control .control-bus,
+.focus-pipeline .operand-bus {
+  filter: drop-shadow(0 0 3px #65c7ff66);
+}
+
+.trace-view > .card {
+  min-width: 0;
+  overflow-x: auto;
+}
+.trace-view .ways-scroll {
+  max-height: 400px;
+  overflow: auto;
+}
+.trace-view .ways-scroll > .cache-set-row {
+  position: sticky;
+  top: 0;
+  width: max-content;
+  min-width: 100%;
+  background: white;
+  z-index: 1;
+}
+.trace-view .ways-scroll .cache-grid {
+  overflow: visible;
+  max-height: none;
+}
+.trace-view .ways-scroll .cache-set-row > * {
+  flex-shrink: 0;
+}
+.trace-view .ways-scroll .way-box {
+  min-width: 92px;
+}
+@media (max-width: 760px) {
+  .live-workspace .grid-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-workspace .grid-main .card {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .silicon-scroll {
+    scrollbar-color: #638ab3 #edf4f2;
+  }
+  .silicon-scroll::before {
+    content: "Swipe to explore the full diagram →";
+    display: block;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #bdd4ee;
+  }
+}
+
+.cpu-row,
+.memory-row {
+  position: relative;
+}
+.runner {
+  position: absolute;
+  top: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d85a27;
+  border: 2px solid #fff;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .runner {
+    transition:
+      left 0.36s ease-in-out,
+      opacity 0.18s;
+  }
+}
