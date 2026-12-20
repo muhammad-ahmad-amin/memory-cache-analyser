@@ -2,82 +2,7 @@ import "./SampleTrace.css";
 import React from "react";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import { benchmarks } from "./benchmarks";
-function RequestPath({ reduce }) {
-  const [deep, setDeep] = React.useState(false),
-    [pass, replay] = React.useReducer((n) => n + 1, 0);
-  const terminal = deep ? 4 : 1,
-    positions = deep ? [0, 1, 2, 3, 4, 3, 2, 1, 0] : [0, 1, 1, 0];
-  return (
-    <div className="request-path">
-      <div className="request-head">
-        <h3>Cache request path</h3>
-        <div
-          role="group"
-          aria-label="Illustrated cache scenario"
-          className="mode-switch"
-        >
-          {["L1 hit", "Deep miss"].map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={deep === Boolean(i)}
-              onClick={() => {
-                setDeep(Boolean(i));
-                replay();
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div
-        className="request-levels"
-        role="img"
-        aria-label={
-          deep
-            ? "A load misses all three caches and returns from main memory"
-            : "A load is served by L1 and returns to the CPU"
-        }
-      >
-        <i className="request-leg" style={{ width: terminal * 20 + "%" }} />
-        {["CPU", "L1", "L2", "L3", "RAM"].map((level, i) => (
-          <div
-            key={level}
-            className={
-              "request-node" +
-              (i <= terminal ? " on" : "") +
-              (i === terminal ? " terminal" : "")
-            }
-          >
-            <i />
-            {level}
-          </div>
-        ))}
-        {!reduce && (
-          <motion.i
-            key={pass}
-            className="request-signal"
-            initial={{ left: "10%" }}
-            animate={{ left: positions.map((n) => 10 + 20 * n + "%") }}
-            transition={{ duration: deep ? 2.8 : 1.35, ease: "easeInOut" }}
-          />
-        )}
-      </div>
-      <div className="request-footer">
-        <small>
-          {deep
-            ? "The cache hierarchy misses. Main memory supplies the line."
-            : "L1 supplies the line. The request returns to the CPU."}
-        </small>
-        {!reduce && (
-          <button className="replay" onClick={replay}>
-            Replay request
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
+import Example from "../Example";
 export default function SampleTrace({ selected, onSelect, onAnalyze, reduce }) {
   const item = benchmarks[selected],
     [tab, setTab] = React.useState("Source"),
@@ -174,7 +99,7 @@ export default function SampleTrace({ selected, onSelect, onAnalyze, reduce }) {
                 <p>
                   {item.hit}% hits　/　{(100 - item.hit).toFixed(1)}% misses
                 </p>
-                <RequestPath reduce={reduce} />
+                <Example/>
               </>
             ) : (
               <>

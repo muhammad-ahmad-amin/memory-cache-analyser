@@ -7,13 +7,14 @@ import Pipeline from "./landing/Pipeline";
 import React from "react";
 import { motion } from "framer-motion";
 import Masthead from "./landing/Masthead";
-import HardwareSequence from "./landing/HardwareSequence";
+import StackDrawing from "./landing/StackDrawing";
+import Example from "./Example";
+import { ArrowUpRight } from "lucide-react";
 import useViewNavigation from "../useViewNavigation";
 import useReducedMotion from "../useReducedMotion";
 import "./landing/landing.css";
-export default function HomePage({ onLaunch, onSelectBenchmark }) {
-  const track = React.useRef(null),
-    reduce = useReducedMotion();
+export default function HomePage({ onLaunch, onSelectBenchmark, onExample }) {
+  const reduce = useReducedMotion();
   const [sample, setSample] = React.useState(null);
   useViewNavigation(sample === null ? "overview" : "sample");
   const reveal = reduce
@@ -53,43 +54,32 @@ export default function HomePage({ onLaunch, onSelectBenchmark }) {
           onWorkspace={onLaunch}
         />
         <main>
-          <div
-            ref={track}
-            className={
-              !reduce ? "hardware-track scroll-track" : "hardware-track"
-            }
-          >
-            <section className="intro-hero">
-              <div>
-                <span className="eyebrow micro">
-                  Memory performance analyzer
-                </span>
-                <h1 tabIndex={-1}>
-                  Follow the
-                  <br />
-                  <span>memory.</span>
-                </h1>
-                <p className="lede">
-                  See how a line of C++ moves through the cache, and where the
-                  processor has to wait.
-                </p>
-                <div className="actions">
-                  <motion.button
-                    className="cta"
-                    whileHover={reduce ? {} : { y: -2 }}
-                    whileTap={reduce ? {} : { scale: 0.97 }}
-                    onClick={() => showSample(0)}
-                  >
-                    Explore a trace
-                  </motion.button>
-                  <a className="link" href="#benchmarks">
-                    Benchmarks
-                  </a>
-                </div>
-              </div>
-              <HardwareSequence reduce={reduce} track={track} />
-            </section>
+          <div className="stack-track">
+            <StackDrawing
+              reduce={reduce}
+              onLaunch={onLaunch}
+              onExample={onExample}
+            />
           </div>
+          <section className="walk-spread" id="walkthrough">
+            <div>
+              <span className="eyebrow micro">01 / Guided example</span>
+              <h2>One read, two paths.</h2>
+              <p className="explain">
+                A cache keeps frequently used data close to the processor. When
+                the data is there, the CPU can skip a longer trip to main
+                memory.
+              </p>
+              <p className="explain">
+                Choose <b>L1 hit</b> for the short path or <b>RAM access</b> for
+                the long one. Use the arrows to go at your own pace.
+              </p>
+              <button className="link" onClick={() => showSample(0)}>
+                Explore a sample trace <ArrowUpRight size={16} />
+              </button>
+            </div>
+            <Example />
+          </section>
           <motion.section
             {...reveal}
             id="method"

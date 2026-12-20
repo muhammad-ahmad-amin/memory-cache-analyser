@@ -14,8 +14,8 @@ export default function Masthead({ onHome, onWorkspace, overview = false }) {
       {overview && (
         <nav className="mast-links" aria-label="On this page">
           {[
-            ["method", "Method"],
-            ["locality", "Access patterns"],
+            ["walkthrough", "Walkthrough"],
+            ["locality", "Locality"],
             ["benchmarks", "Benchmarks"],
           ].map(([id, name]) => (
             <a key={id} href={"#" + id}>
@@ -25,7 +25,7 @@ export default function Masthead({ onHome, onWorkspace, overview = false }) {
         </nav>
       )}
       <button className="worklink" onClick={overview ? onWorkspace : onHome}>
-        {overview ? "Trace workspace" : "Overview"}
+        {overview ? "Workspace ↗" : "Overview"}
       </button>
     </header>
   );
