@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 
 const FSM_STATES = [
@@ -8,10 +8,12 @@ const FSM_STATES = [
   { id: 3, code: "11", label: "Strongly T", pred: "T", cx: 562, cy: 204 },
 ];
 
-export default function BranchPredictorDiagram({ branch, config }) {
-  const [fsmState, setFsmState] = useState(3); // 11 (Strongly Taken)
-  const [lastOutcome, setLastOutcome] = useState("HIT"); // HIT | FLUSH
-
+export default function BranchPredictorDiagram({ branch, config, current, previous, next, seek, loading }) {
+  if (current?.kind !== "BRANCH") {
+    return <div className="card">{loading ? "Loading branch…" : "No branch selected."}</div>;
+  }
+  const fsmState = current.before;
+  const lastOutcome = current.bp_ok ? "HIT" : "FLUSH";
   const isGshare = (config?.bp || "gshare") === "gshare";
   const bpSize = config?.bp_size || 4096;
   const accuracy = branch?.accuracy ?? 0;
@@ -19,12 +21,6 @@ export default function BranchPredictorDiagram({ branch, config }) {
   const highMispredict = mispredictRate >= 10;
 
   const currentPred = FSM_STATES[fsmState].pred;
-
-  const stepBranch = (actual) => {
-    const isHit = actual === currentPred;
-    setLastOutcome(isHit ? "HIT" : "FLUSH");
-    setFsmState((s) => (actual === "T" ? Math.min(3, s + 1) : Math.max(0, s - 1)));
-  };
 
   return (
     <div className="card">
@@ -48,20 +44,9 @@ export default function BranchPredictorDiagram({ branch, config }) {
         </div>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button
-            className="btn"
-            onClick={() => stepBranch("T")}
-            style={{ fontSize: "0.76rem", borderColor: "#16a34a", color: "#15803d" }}
-          >
-            Simulate Taken (T)
-          </button>
-          <button
-            className="btn"
-            onClick={() => stepBranch("NT")}
-            style={{ fontSize: "0.76rem", borderColor: "#0369a1", color: "#0369a1" }}
-          >
-            Simulate Not Taken (NT)
-          </button>
+          <span>PC {current.ip} · Entry {current.index} · {FSM_STATES[current.before].code} → {FSM_STATES[current.after].code} · {current.taken ? "Taken" : "Not taken"}</span>
+          <button className="btn" disabled={loading || previous < 0} onClick={() => seek(previous)}>Previous branch</button>
+          <button className="btn" disabled={loading || next < 0} onClick={() => seek(next)}>Next branch</button>
         </div>
       </div>
 
@@ -94,13 +79,13 @@ export default function BranchPredictorDiagram({ branch, config }) {
         <rect width="880" height="290" fill="url(#bp-grid)" />
 
         {/* === LEFT SIDE: PC + GHR -> PHT === */}
-        <rect x={24} y={38} width={126} height={46} rx={5} fill="#ffffff" stroke="#0f172a" strokeWidth={1.6} />
-        <rect x={24} y={38} width={126} height={18} rx={4} fill="#0f172a" />
+        <rect x={24} y={38} width={126} height={46} rx={5} fill="#ffffff" stroke="#204966" strokeWidth={1.6} />
+        <rect x={24} y={38} width={126} height={18} rx={4} fill="#204966" />
         <text x={87} y={51} textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           BRANCH PC
         </text>
         <text x={87} y={72} textAnchor="middle" fill="#334155" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
-          PC[13:2]
+          PC[{Math.log2(bpSize) + 1}:2]
         </text>
 
         <rect
@@ -109,28 +94,28 @@ export default function BranchPredictorDiagram({ branch, config }) {
           width={126}
           height={46}
           rx={5}
-          fill={isGshare ? "#f5f3ff" : "#f1f5f9"}
-          stroke={isGshare ? "#7c3aed" : "#94a3b8"}
+          fill={isGshare ? "#edf7ef" : "#f1f5f9"}
+          stroke={isGshare ? "#087569" : "#94a3b8"}
           strokeWidth={1.6}
           strokeDasharray={isGshare ? "none" : "4 3"}
         />
-        <rect x={24} y={112} width={126} height={18} rx={4} fill={isGshare ? "#7c3aed" : "#64748b"} />
+        <rect x={24} y={112} width={126} height={18} rx={4} fill={isGshare ? "#087569" : "#64748b"} />
         <text x={87} y={125} textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           GHR
         </text>
         <text x={87} y={146} textAnchor="middle" fill="#334155" fontSize="10" fontFamily="JetBrains Mono, monospace">
-          {isGshare ? "Global History" : "Unused (Bimodal)"}
+          {isGshare ? current.history.toString(2).padStart(12, "0") : "Unused (Bimodal)"}
         </text>
 
         {/* XOR Gate */}
-        <circle cx={200} cy={98} r={16} fill="#ffffff" stroke={isGshare ? "#7c3aed" : "#94a3b8"} strokeWidth={1.8} />
-        <text x={200} y={103} textAnchor="middle" fill={isGshare ? "#7c3aed" : "#64748b"} fontSize="15" fontWeight="700">
+        <circle cx={200} cy={98} r={16} fill="#ffffff" stroke={isGshare ? "#087569" : "#94a3b8"} strokeWidth={1.8} />
+        <text x={200} y={103} textAnchor="middle" fill={isGshare ? "#087569" : "#64748b"} fontSize="15" fontWeight="700">
           {isGshare ? "⊕" : "→"}
         </text>
 
         <path d="M 150 61 L 174 61 L 188 86" fill="none" stroke="#334155" strokeWidth={1.6} markerEnd="url(#bp-arrow)" />
         {isGshare && (
-          <path d="M 150 135 L 174 135 L 188 110" fill="none" stroke="#7c3aed" strokeWidth={1.6} markerEnd="url(#bp-arrow)" />
+          <path d="M 150 135 L 174 135 L 188 110" fill="none" stroke="#087569" strokeWidth={1.6} markerEnd="url(#bp-arrow)" />
         )}
 
         {/* Pattern History Table (PHT) */}
@@ -139,7 +124,7 @@ export default function BranchPredictorDiagram({ branch, config }) {
         <text x={347} y={51} textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           PHT ({bpSize} × 2-bit)
         </text>
-        <text x={347} y={82} textAnchor="middle" fill="#0f172a" fontSize="11.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+        <text x={347} y={82} textAnchor="middle" fill="#204966" fontSize="11.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           Accuracy: {accuracy.toFixed(2)}%
         </text>
         <text x={347} y={102} textAnchor="middle" fill="#475569" fontSize="10" fontFamily="JetBrains Mono, monospace">
@@ -164,8 +149,8 @@ export default function BranchPredictorDiagram({ branch, config }) {
           width={418}
           height={72}
           rx={6}
-          fill={lastOutcome === "FLUSH" || highMispredict ? "#fef2f2" : "#f0fdf4"}
-          stroke={lastOutcome === "FLUSH" || highMispredict ? "#dc2626" : "#16a34a"}
+          fill={lastOutcome === "FLUSH" ? "#fef2f2" : "#f0fdf4"}
+          stroke={lastOutcome === "FLUSH" ? "#dc2626" : "#16a34a"}
           strokeWidth={1.8}
           initial={{ scale: 0.985 }}
           animate={{ scale: 1 }}
@@ -191,7 +176,7 @@ export default function BranchPredictorDiagram({ branch, config }) {
 
         {/* === RIGHT SIDE: TEXTBOOK 2-BIT SATURATING COUNTER FSM === */}
         <rect x={476} y={16} width={382} height={258} rx={6} fill="#ffffff" stroke="#cbd5e1" strokeWidth={1.4} />
-        <text x={667} y={36} textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+        <text x={667} y={36} textAnchor="middle" fill="#204966" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           2-Bit Saturating Counter FSM
         </text>
 
@@ -230,7 +215,7 @@ export default function BranchPredictorDiagram({ branch, config }) {
           const x = st.cx - w / 2;
           const y = st.cy - h / 2;
           return (
-            <g key={st.id} onClick={() => setFsmState(st.id)} style={{ cursor: "pointer" }}>
+            <g key={st.id}>
               {isCurrent && (
                 <motion.rect
                   x={x - 4}
@@ -259,7 +244,7 @@ export default function BranchPredictorDiagram({ branch, config }) {
                 x={st.cx}
                 y={st.cy - 4}
                 textAnchor="middle"
-                fill="#0f172a"
+                fill="#204966"
                 fontSize="11"
                 fontWeight="700"
                 fontFamily="JetBrains Mono, monospace"
@@ -281,7 +266,7 @@ export default function BranchPredictorDiagram({ branch, config }) {
         })}
 
         <text x={685} y={264} textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="JetBrains Mono, monospace">
-          Click buttons above or any state · T = Taken, NT = Not Taken
+          Highlighted state precedes the branch · T = Taken, NT = Not Taken
         </text>
       </svg>
     </div>
