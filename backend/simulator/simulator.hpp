@@ -27,10 +27,12 @@ struct SimulatorConfig {
     TLBConfig dtlb{"DTLB", 64, 4, 4096, ReplacementPolicy::LRU};
     BranchConfig branch{BranchPredictorType::GSHARE, 4096, 12};
     LatencyConfig latency;
-    uint32_t max_visual_events = 400;
+    uint64_t offset = 0;
+    uint32_t page_size = 512;
 };
 
 struct IPStats {
+    int64_t first_event = -1;
     uint64_t ifetch_hits = 0;
     uint64_t ifetch_misses = 0;
     uint64_t l1d_hits = 0;
@@ -62,7 +64,17 @@ struct VisualEvent {
     bool ifetch_hit = true;
     bool itlb_hit = true;
     uint64_t stall_cycles = 0;
+    Prediction prediction{};
+    bool dependency = false;
     std::string hazard = "NONE";
+};
+
+struct Playback {
+    uint64_t count = 0;
+    int64_t first_miss = -1, next_miss = -1;
+    int64_t previous_branch = -1, next_branch = -1;
+    std::vector<std::vector<CacheLine>> sets;
+    std::vector<uint64_t> misses;
 };
 
 class Simulator {
@@ -71,6 +83,7 @@ public:
 
     void process(const TraceRecord& rec);
 
+    const Playback& playback() const { return playback_; }
     const SimulatorConfig& config() const { return cfg_; }
     const Cache& l1i() const { return l1i_; }
     const Cache& l1d() const { return l1d_; }
@@ -105,8 +118,9 @@ private:
     uint64_t branch_stalls_ = 0;
     bool last_ifetch_hit_ = true;
     bool last_itlb_hit_ = true;
-    uint64_t last_read_line_ = 0;
-    bool prev_was_read_ = false;
+    Playback playback_;
+    bool dependency_ = false;
+    void snapshot();
 
     void handle_data_access(uint64_t ip, uint64_t addr, uint32_t size, bool is_write);
     void handle_ifetch(uint64_t ip, uint32_t size);

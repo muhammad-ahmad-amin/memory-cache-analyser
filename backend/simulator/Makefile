@@ -7,10 +7,12 @@ OBJS = $(SRCS:.cpp=.o)
 all: memprof_sim test_simulator
 
 memprof_sim: main.cpp $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+	$(CXX) $(CXXFLAGS) -o $@ $(filter %.cpp %.o,$^)
 
 test_simulator: tests/test_simulator.cpp $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+	$(CXX) $(CXXFLAGS) -o $@ $(filter %.cpp %.o,$^)
+
+$(OBJS) memprof_sim test_simulator: $(wildcard *.hpp)
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<

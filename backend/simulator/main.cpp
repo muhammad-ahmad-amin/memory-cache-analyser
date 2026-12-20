@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
             return (i + 1 < argc) ? argv[++i] : "";
         };
         if (arg == "--trace") trace_path = next();
+        else if (arg == "--offset") cfg.offset = std::stoull(next());
         else if (arg == "--l1d-size") cfg.l1d.size_bytes = std::stoull(next());
         else if (arg == "--l1d-assoc") cfg.l1d.associativity = std::stoul(next());
         else if (arg == "--l1d-block") cfg.l1d.block_size = std::stoul(next());
@@ -114,10 +115,19 @@ int main(int argc, char** argv) {
     }
     std::cout << "],\n";
 
-    // L1D final set/way state (capped at 64 sets for compact JSON)
-    std::cout << "  \"l1d_sets\": [\n";
-    const auto& sets = sim.l1d().sets();
-    size_t max_sets = std::min<size_t>(sets.size(), 64);
+    const auto& page = sim.playback();
+    std::cout << "  \"playback\": {\"offset\":" << cfg.offset
+              << ",\"page_size\":" << cfg.page_size << ",\"count\":" << page.count
+              << ",\"first_miss\":" << page.first_miss << ",\"next_miss\":" << page.next_miss
+              << ",\"previous_branch\":" << page.previous_branch
+              << ",\"next_branch\":" << page.next_branch << ",\"misses\":[";
+    for (size_t i = 0; i < page.misses.size(); ++i) {
+        if (i) std::cout << ",";
+        std::cout << page.misses[i];
+    }
+    std::cout << "]},\n  \"l1d_sets\": [\n";
+    const auto& sets = page.sets;
+    size_t max_sets = sets.size();
     for (size_t s = 0; s < max_sets; ++s) {
         std::cout << "    [";
         for (size_t w = 0; w < sets[s].size(); ++w) {
@@ -137,7 +147,8 @@ int main(int argc, char** argv) {
     size_t total_ips = sim.ip_stats().size();
     for (const auto& [ip, st] : sim.ip_stats()) {
         std::cout << "    \"0x" << std::hex << ip << std::dec << "\": {"
-                  << "\"ifetch_hits\":" << st.ifetch_hits
+                  << "\"first_event\":" << st.first_event
+                  << ",\"ifetch_hits\":" << st.ifetch_hits
                   << ",\"ifetch_misses\":" << st.ifetch_misses
                   << ",\"l1d_hits\":" << st.l1d_hits
                   << ",\"l1d_misses\":" << st.l1d_misses
@@ -174,7 +185,14 @@ int main(int argc, char** argv) {
                   << ",\"ifetch_hit\":" << (e.ifetch_hit ? "true" : "false")
                   << ",\"itlb_hit\":" << (e.itlb_hit ? "true" : "false")
                   << ",\"stall_cycles\":" << e.stall_cycles
-                  << ",\"hazard\":\"" << e.hazard << "\""
+                  << ",\"dependency\":" << (e.dependency ? "true" : "false");
+        if (e.kind == "BRANCH") {
+            std::cout << ",\"index\":" << e.prediction.index
+                      << ",\"history\":" << e.prediction.history
+                      << ",\"before\":" << e.prediction.before
+                      << ",\"after\":" << e.prediction.after;
+        }
+        std::cout << ",\"hazard\":\"" << e.hazard << "\""
                   << "}" << (i + 1 < evs.size() ? "," : "") << "\n";
     }
     std::cout << "  ]\n";
