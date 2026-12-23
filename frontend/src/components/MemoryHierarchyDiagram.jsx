@@ -28,12 +28,17 @@ export default function MemoryHierarchyDiagram({
   config,
   caches,
   route,
-  phase,
+  path,
+  phase: index,
   inspect,
   select,
 }) {
   const branch = e.kind === "BRANCH";
   const depth = branch ? 0 : route.length - 1;
+  const step = path[index];
+  const phase = branch ? index : step.at >= 5
+    ? (step.back ? 2 * depth + 1 - (step.at - 4) : step.at - 4)
+    : step.back ? 2 * depth + 1 : step.at === 3 ? -1 : 0;
   const returning = phase > depth && !branch;
   const active = returning ? depth * 2 + 1 - phase : phase;
   const current = branch
@@ -45,7 +50,7 @@ export default function MemoryHierarchyDiagram({
     : phase < 0
       ? "dtlb"
       : ["core", "l1d", "l2", "l3", "dram"][active];
-  const info = inspect || current;
+  const info = typeof inspect === "string" ? inspect : current;
   const stats = caches?.[info];
   const fetch = e.ifetch_hit ? "Hit" : "Miss";
   const state = (level) =>

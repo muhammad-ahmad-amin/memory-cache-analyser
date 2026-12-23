@@ -34,6 +34,7 @@ static void print_cache_json(std::ostream& os, const char* name, const CacheStat
 int main(int argc, char** argv) {
     SimulatorConfig cfg;
     std::string trace_path = "-";
+    bool compact = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
             return (i + 1 < argc) ? argv[++i] : "";
         };
         if (arg == "--trace") trace_path = next();
+        else if (arg == "--compact") compact = true;
         else if (arg == "--offset") cfg.offset = std::stoull(next());
         else if (arg == "--l1d-size") cfg.l1d.size_bytes = std::stoull(next());
         else if (arg == "--l1d-assoc") cfg.l1d.associativity = std::stoul(next());
@@ -74,9 +76,16 @@ int main(int argc, char** argv) {
         in = &file_in;
     }
 
-    TraceRecord rec;
-    while (in->read(reinterpret_cast<char*>(&rec), sizeof(TraceRecord))) {
-        sim.process(rec);
+    if (compact) {
+        CompactRecord rec;
+        while (in->read(reinterpret_cast<char*>(&rec), sizeof rec)) sim.process(rec.expand());
+    } else {
+        TraceRecord rec;
+        while (in->read(reinterpret_cast<char*>(&rec), sizeof rec)) sim.process(rec);
+    }
+    if (in->gcount() || in->bad()) {
+        std::cerr << "Incomplete trace record or read failure\n";
+        return 1;
     }
 
     const auto& bp = sim.branch_predictor().stats();
@@ -84,6 +93,7 @@ int main(int argc, char** argv) {
 
     std::cout << "{\n";
     std::cout << "  \"total_records\": " << sim.total_records() << ",\n";
+    std::cout << "  \"unconditional_transfers\": " << sim.transfers() << ",\n";
     std::cout << "  \"stalls\": {"
               << "\"cache\": " << sim.total_cache_stall_cycles() << ", "
               << "\"tlb\": " << sim.total_tlb_stall_cycles() << ", "

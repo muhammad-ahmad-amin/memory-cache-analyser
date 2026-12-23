@@ -33,9 +33,13 @@ export default function TraceBoard({
   total,
   source,
   sample = false,
+  phase,
+  onStep,
 }) {
   const path = walk(event);
-  const [i, setI] = useState(0);
+  const [localStep, setLocalStep] = useState(0);
+  const i = phase ?? localStep;
+  const setI = onStep ?? setLocalStep;
   const step = path[i];
   const branch = event.kind === "BRANCH";
   const write = event.kind === "WRITE";
@@ -45,11 +49,11 @@ export default function TraceBoard({
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(
-      () => (last ? onFinish() : setI((n) => n + 1)),
+      () => (last ? onFinish() : setI(i + 1)),
       (last ? 2200 : 1350) / speed,
     );
     return () => clearTimeout(timer);
-  }, [i, playing, speed, last, onFinish]);
+  }, [i, playing, speed, last, onFinish, setI]);
   const go = (n) => {
     onPause();
     setI(n);
@@ -119,14 +123,14 @@ export default function TraceBoard({
               </React.Fragment>
             );
           })}
-          <i
+          {sample && <i
             aria-hidden
             className="runner"
             style={{
               left: 7 + 21.5 * (active > 4 ? 3 : active) + "%",
               opacity: active <= 4 ? 1 : 0,
             }}
-          />
+          />}
         </div>
         <div className="map-heading lower">
           Memory{" "}
@@ -135,7 +139,10 @@ export default function TraceBoard({
               ? "No data needed"
               : returning
                 ? "Data travels back to the CPU"
-                : active===8 ? "All three caches missed" : step.status==="Hit" ? "Found in cache" : "Check the closest cache first"}
+                : active === 8 ? "All three caches missed"
+                : step.status === "Hit" ? "Found in cache"
+                : step.status === "Miss" ? "Check " + memory[7 - active] + " next"
+                : "Check the closest cache first"}
           </span>
           {!branch && (
             <div
@@ -200,15 +207,16 @@ export default function TraceBoard({
               </React.Fragment>
             );
           })}
-          <i
+          {sample && <i
             aria-hidden
             className="runner"
             style={{
               left: 7 + 21.5 * (8 - Math.max(5, active)) + "%",
               opacity: active >= 5 ? 1 : 0,
             }}
-          />
+          />}
         </div>
+        {!sample && <TravelDot active={active} returning={returning} speed={speed} />}
       </div>
       <div className="lesson">
         <div>
@@ -238,4 +246,35 @@ export default function TraceBoard({
       </div>
     </section>
   );
+}
+
+// Follow the actual icon edges, including the vertical link between Memory and L1.
+function TravelDot({active, returning, speed}) {
+  const ref = React.useRef(null);
+  const previous = React.useRef(active);
+  React.useLayoutEffect(() => {
+    const dot = ref.current;
+    const map = dot.parentElement;
+    const icons = [...map.querySelectorAll(".station .glyph")];
+    // The lower row is ordered RAM, L3, L2, L1 from left to right.
+    const icon = (at) => icons[at > 4 ? icons.length - 1 - (at - 5) : at].getBoundingClientRect();
+    const from = previous.current;
+    previous.current = active;
+    if (from === active) return;
+    dot.getAnimations().forEach(animation => animation.cancel());
+    if (active === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const a = icon(from), b = icon(active), origin = map.getBoundingClientRect();
+    const vertical = (from === 3 && active === 5) || (from === 5 && active === 3);
+    const point = (box, other) => {
+      const x = vertical ? box.left + box.width / 2 : box.left < other.left ? box.right : box.left;
+      const y = vertical
+        ? box.top < other.top ? map.querySelector(".map-heading.lower").getBoundingClientRect().top : box.top
+        : box.top + box.height / 2;
+      return {transform: `translate(${x-origin.left}px,${y-origin.top}px)`};
+    };
+    dot.animate([point(a,b),point(b,a)], {
+      duration: 920 / speed, easing: "ease-in-out", fill: "forwards"
+    });
+  }, [active]);
+  return <i aria-hidden ref={ref} className={"travel-dot" + (returning ? " returning" : "")} />;
 }

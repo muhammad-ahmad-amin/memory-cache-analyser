@@ -20,6 +20,7 @@ venv/
 *.map
 backend/simulator/memprof_sim
 backend/simulator/test_simulator
+backend/reporter/memprof_resolve
 backend/pintool/obj-intel64/
 
 # OS / Editor

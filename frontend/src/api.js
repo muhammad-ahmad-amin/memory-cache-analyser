@@ -6,6 +6,20 @@ export async function fetchHealth() {
   return res.json();
 }
 
+export async function downloadReport({trace_id, config}) {
+  const res = await fetch(`${API_BASE}/api/report`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({trace_id, config, offset: 0}),
+  });
+  if (!res.ok) throw new Error((await res.json()).detail || "Report unavailable");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = "memprof.html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
 export async function fetchBenchmarks() {
   const res = await fetch(`${API_BASE}/api/benchmarks`);
   if (!res.ok) throw new Error("Failed to load benchmarks");

@@ -28,7 +28,7 @@ export default function CpuDatapathDiagram({
   event: e,
   route,
   phase,
-  steps,
+  path,
   mode,
   setMode,
   inspect,
@@ -48,19 +48,8 @@ export default function CpuDatapathDiagram({
           : "pipeline"
       : mode;
   const dest = route.at(-1).name;
-  const memActive = !branch && phase >= 1 && phase < steps;
-  const active =
-    phase < 0
-      ? 3
-      : phase === 0
-        ? 0
-        : phase === 1
-          ? 1
-          : branch
-            ? 2
-            : memActive || store
-              ? 3
-              : 4;
+  const station = path[phase].at;
+  const active = station > 4 ? 3 : branch && station > 2 ? 2 : station;
   const status = [
     e.ifetch_hit ? "L1I hit" : "L1I miss",
     read ? "Load" : store ? "Store" : "Branch",
@@ -134,7 +123,7 @@ export default function CpuDatapathDiagram({
             ? "Adjacent register dependency detected. Forwarding is possible."
             : "No adjacent general-purpose register dependency.")
         : notes[active];
-  const last = steps;
+  const last = 3;
   return (
     <>
       <div className="cpu-modes">

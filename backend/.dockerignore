@@ -4,5 +4,6 @@
 **/*.map
 **/obj-intel64
 simulator/test_simulator
+reporter/memprof_resolve
 simulator/memprof_sim
 **/.env*

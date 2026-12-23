@@ -1,0 +1,857 @@
+{
+  "tolerance_pp": 0.5,
+  "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "valgrind": "valgrind-3.26.0",
+  "results": {
+    "matmul_naive": {
+      "default": {
+        "total_records": 1633267,
+        "stalls": {
+          "cache": 622216,
+          "tlb": 1280,
+          "branch": 41238
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 1223589,
+            "hits": 1223572,
+            "misses": 17,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "l1d": {
+            "accesses": 272457,
+            "hits": 245188,
+            "misses": 27269,
+            "evictions": 26757,
+            "writebacks": 3081,
+            "hit_rate": 89.99,
+            "miss_rate": 10.01
+          },
+          "l2": {
+            "accesses": 27286,
+            "hits": 25718,
+            "misses": 1568,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 94.25,
+            "miss_rate": 5.75
+          },
+          "l3": {
+            "accesses": 1568,
+            "hits": 0,
+            "misses": 1568,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 0.0,
+            "miss_rate": 100.0
+          },
+          "itlb": {
+            "accesses": 1223521,
+            "hits": 1223520,
+            "misses": 1,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "dtlb": {
+            "accesses": 272457,
+            "hits": 272426,
+            "misses": 31,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          }
+        },
+        "branch": {
+          "total": 137289,
+          "taken": 135106,
+          "not_taken": 2183,
+          "mispredicted": 2291,
+          "accuracy": 98.33
+        }
+      },
+      "reference": {
+        "Ir": 3138798,
+        "I1mr": 2306,
+        "ILmr": 2197,
+        "Dr": 768675,
+        "D1mr": 13654,
+        "DLmr": 7868,
+        "Dw": 219300,
+        "D1mw": 4468,
+        "DLmw": 3131
+      },
+      "geometry": [
+        "I1 cache:         32768 B, 64 B, 8-way associative",
+        "D1 cache:         49152 B, 64 B, 12-way associative",
+        "LL cache:         8388608 B, 64 B, 8-way associative"
+      ],
+      "matched": {
+        "total_records": 4404467,
+        "stalls": {
+          "cache": 2740464,
+          "tlb": 182760,
+          "branch": 252126
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 3094930,
+            "hits": 3092652,
+            "misses": 2278,
+            "evictions": 1766,
+            "writebacks": 0,
+            "hit_rate": 99.93,
+            "miss_rate": 0.07
+          },
+          "l1d": {
+            "accesses": 950286,
+            "hits": 932247,
+            "misses": 18039,
+            "evictions": 17271,
+            "writebacks": 5023,
+            "hit_rate": 98.1,
+            "miss_rate": 1.9
+          },
+          "l2": {
+            "accesses": 20317,
+            "hits": 6082,
+            "misses": 14235,
+            "evictions": 10139,
+            "writebacks": 1430,
+            "hit_rate": 29.94,
+            "miss_rate": 70.06
+          },
+          "l3": {
+            "accesses": 14235,
+            "hits": 1122,
+            "misses": 13113,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 7.88,
+            "miss_rate": 92.12
+          },
+          "itlb": {
+            "accesses": 3039929,
+            "hits": 3039690,
+            "misses": 239,
+            "evictions": 175,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "dtlb": {
+            "accesses": 948899,
+            "hits": 944569,
+            "misses": 4330,
+            "evictions": 4266,
+            "writebacks": 0,
+            "hit_rate": 99.54,
+            "miss_rate": 0.46
+          }
+        },
+        "branch": {
+          "total": 415640,
+          "taken": 228867,
+          "not_taken": 186773,
+          "mispredicted": 14007,
+          "accuracy": 96.63
+        }
+      },
+      "l1d": {
+        "memprof": 1.8982706258957829,
+        "cachegrind": 1.8342569396998911,
+        "error_pp": 0.06401368619589176
+      },
+      "l1i": {
+        "memprof": 0.07360424953068405,
+        "cachegrind": 0.07346761403569137,
+        "error_pp": 0.0001366354949926818
+      }
+    },
+    "matmul_blocked": {
+      "default": {
+        "total_records": 1829562,
+        "stalls": {
+          "cache": 345312,
+          "tlb": 1240,
+          "branch": 21384
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 1260764,
+            "hits": 1260744,
+            "misses": 20,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "l1d": {
+            "accesses": 418203,
+            "hits": 414075,
+            "misses": 4128,
+            "evictions": 3616,
+            "writebacks": 1459,
+            "hit_rate": 99.01,
+            "miss_rate": 0.99
+          },
+          "l2": {
+            "accesses": 4148,
+            "hits": 2576,
+            "misses": 1572,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 62.1,
+            "miss_rate": 37.9
+          },
+          "l3": {
+            "accesses": 1572,
+            "hits": 0,
+            "misses": 1572,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 0.0,
+            "miss_rate": 100.0
+          },
+          "itlb": {
+            "accesses": 1258690,
+            "hits": 1258689,
+            "misses": 1,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "dtlb": {
+            "accesses": 418203,
+            "hits": 418173,
+            "misses": 30,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          }
+        },
+        "branch": {
+          "total": 152669,
+          "taken": 135168,
+          "not_taken": 17501,
+          "mispredicted": 1188,
+          "accuracy": 99.22
+        }
+      },
+      "reference": {
+        "Ir": 3174027,
+        "I1mr": 2312,
+        "ILmr": 2200,
+        "Dr": 785271,
+        "D1mr": 14890,
+        "DLmr": 7868,
+        "Dw": 348469,
+        "D1mw": 3963,
+        "DLmw": 3131
+      },
+      "geometry": [
+        "I1 cache:         32768 B, 64 B, 8-way associative",
+        "D1 cache:         49152 B, 64 B, 12-way associative",
+        "LL cache:         8388608 B, 64 B, 8-way associative"
+      ],
+      "matched": {
+        "total_records": 4600762,
+        "stalls": {
+          "cache": 2749848,
+          "tlb": 89040,
+          "branch": 232416
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 3132105,
+            "hits": 3129822,
+            "misses": 2283,
+            "evictions": 1771,
+            "writebacks": 0,
+            "hit_rate": 99.93,
+            "miss_rate": 0.07
+          },
+          "l1d": {
+            "accesses": 1096032,
+            "hits": 1077263,
+            "misses": 18769,
+            "evictions": 18001,
+            "writebacks": 4824,
+            "hit_rate": 98.29,
+            "miss_rate": 1.71
+          },
+          "l2": {
+            "accesses": 21052,
+            "hits": 6814,
+            "misses": 14238,
+            "evictions": 10142,
+            "writebacks": 1445,
+            "hit_rate": 32.37,
+            "miss_rate": 67.63
+          },
+          "l3": {
+            "accesses": 14238,
+            "hits": 1122,
+            "misses": 13116,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 7.88,
+            "miss_rate": 92.12
+          },
+          "itlb": {
+            "accesses": 3075098,
+            "hits": 3074840,
+            "misses": 258,
+            "evictions": 194,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "dtlb": {
+            "accesses": 1094645,
+            "hits": 1092677,
+            "misses": 1968,
+            "evictions": 1904,
+            "writebacks": 0,
+            "hit_rate": 99.82,
+            "miss_rate": 0.18
+          }
+        },
+        "branch": {
+          "total": 431020,
+          "taken": 228929,
+          "not_taken": 202091,
+          "mispredicted": 12912,
+          "accuracy": 97.0
+        }
+      },
+      "l1d": {
+        "memprof": 1.7124500014598114,
+        "cachegrind": 1.6629033111648173,
+        "error_pp": 0.049546690294994145
+      },
+      "l1i": {
+        "memprof": 0.07289027666696998,
+        "cachegrind": 0.07284122031728149,
+        "error_pp": 4.905634968849215e-05
+      }
+    },
+    "linked_list": {
+      "default": {
+        "total_records": 567242,
+        "stalls": {
+          "cache": 1829156,
+          "tlb": 96840,
+          "branch": 2844
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 393637,
+            "hits": 393603,
+            "misses": 34,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "l1d": {
+            "accesses": 148512,
+            "hits": 104785,
+            "misses": 43727,
+            "evictions": 43215,
+            "writebacks": 12691,
+            "hit_rate": 70.56,
+            "miss_rate": 29.44
+          },
+          "l2": {
+            "accesses": 43761,
+            "hits": 25703,
+            "misses": 18058,
+            "evictions": 13962,
+            "writebacks": 5491,
+            "hit_rate": 58.73,
+            "miss_rate": 41.27
+          },
+          "l3": {
+            "accesses": 18058,
+            "hits": 13068,
+            "misses": 4990,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 72.37,
+            "miss_rate": 27.63
+          },
+          "itlb": {
+            "accesses": 383849,
+            "hits": 383848,
+            "misses": 1,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "dtlb": {
+            "accesses": 146496,
+            "hits": 144076,
+            "misses": 2420,
+            "evictions": 2356,
+            "writebacks": 0,
+            "hit_rate": 98.35,
+            "miss_rate": 1.65
+          }
+        },
+        "branch": {
+          "total": 36929,
+          "taken": 34849,
+          "not_taken": 2080,
+          "mispredicted": 158,
+          "accuracy": 99.57
+        }
+      },
+      "reference": {
+        "Ir": 2277115,
+        "I1mr": 2172,
+        "ILmr": 2072,
+        "Dr": 593780,
+        "D1mr": 42622,
+        "DLmr": 7833,
+        "Dw": 249173,
+        "D1mw": 14889,
+        "DLmw": 6459
+      },
+      "geometry": [
+        "I1 cache:         32768 B, 64 B, 8-way associative",
+        "D1 cache:         49152 B, 64 B, 12-way associative",
+        "LL cache:         8388608 B, 64 B, 8-way associative"
+      ],
+      "matched": {
+        "total_records": 3297214,
+        "stalls": {
+          "cache": 4190324,
+          "tlb": 179080,
+          "branch": 206280
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 2242950,
+            "hits": 2240802,
+            "misses": 2148,
+            "evictions": 1636,
+            "writebacks": 0,
+            "hit_rate": 99.9,
+            "miss_rate": 0.1
+          },
+          "l1d": {
+            "accesses": 807579,
+            "hits": 750136,
+            "misses": 57443,
+            "evictions": 56675,
+            "writebacks": 15444,
+            "hit_rate": 92.89,
+            "miss_rate": 7.11
+          },
+          "l2": {
+            "accesses": 59591,
+            "hits": 28727,
+            "misses": 30864,
+            "evictions": 26768,
+            "writebacks": 7389,
+            "hit_rate": 48.21,
+            "miss_rate": 51.79
+          },
+          "l3": {
+            "accesses": 30864,
+            "hits": 14545,
+            "misses": 16319,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 47.13,
+            "miss_rate": 52.87
+          },
+          "itlb": {
+            "accesses": 2178441,
+            "hits": 2178215,
+            "misses": 226,
+            "evictions": 162,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "dtlb": {
+            "accesses": 804261,
+            "hits": 800010,
+            "misses": 4251,
+            "evictions": 4187,
+            "writebacks": 0,
+            "hit_rate": 99.47,
+            "miss_rate": 0.53
+          }
+        },
+        "branch": {
+          "total": 314559,
+          "taken": 128365,
+          "not_taken": 186194,
+          "mispredicted": 11460,
+          "accuracy": 96.36
+        }
+      },
+      "l1d": {
+        "memprof": 7.112988326838613,
+        "cachegrind": 6.822563061048481,
+        "error_pp": 0.29042526579013206
+      },
+      "l1i": {
+        "memprof": 0.09576673577208587,
+        "cachegrind": 0.09538385193545341,
+        "error_pp": 0.0003828838366324583
+      }
+    },
+    "bfs": {
+      "default": {
+        "total_records": 860346,
+        "stalls": {
+          "cache": 449108,
+          "tlb": 1400,
+          "branch": 37260
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 607702,
+            "hits": 607651,
+            "misses": 51,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "l1d": {
+            "accesses": 216807,
+            "hits": 209716,
+            "misses": 7091,
+            "evictions": 6579,
+            "writebacks": 2700,
+            "hit_rate": 96.73,
+            "miss_rate": 3.27
+          },
+          "l2": {
+            "accesses": 7142,
+            "hits": 5209,
+            "misses": 1933,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 72.93,
+            "miss_rate": 27.07
+          },
+          "l3": {
+            "accesses": 1933,
+            "hits": 0,
+            "misses": 1933,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 0.0,
+            "miss_rate": 100.0
+          },
+          "itlb": {
+            "accesses": 591267,
+            "hits": 591266,
+            "misses": 1,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "dtlb": {
+            "accesses": 216807,
+            "hits": 216773,
+            "misses": 34,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.98,
+            "miss_rate": 0.02
+          }
+        },
+        "branch": {
+          "total": 52272,
+          "taken": 22243,
+          "not_taken": 30029,
+          "mispredicted": 2070,
+          "accuracy": 96.04
+        }
+      },
+      "reference": {
+        "Ir": 3622640,
+        "I1mr": 2186,
+        "ILmr": 2091,
+        "Dr": 909885,
+        "D1mr": 18501,
+        "DLmr": 7851,
+        "Dw": 416959,
+        "D1mw": 4360,
+        "DLmw": 3476
+      },
+      "geometry": [
+        "I1 cache:         32768 B, 64 B, 8-way associative",
+        "D1 cache:         49152 B, 64 B, 12-way associative",
+        "LL cache:         8388608 B, 64 B, 8-way associative"
+      ],
+      "matched": {
+        "total_records": 5326584,
+        "stalls": {
+          "cache": 2836792,
+          "tlb": 140920,
+          "branch": 286272
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 3636181,
+            "hits": 3634023,
+            "misses": 2158,
+            "evictions": 1646,
+            "writebacks": 0,
+            "hit_rate": 99.94,
+            "miss_rate": 0.06
+          },
+          "l1d": {
+            "accesses": 1295433,
+            "hits": 1272657,
+            "misses": 22776,
+            "evictions": 22008,
+            "writebacks": 6541,
+            "hit_rate": 98.24,
+            "miss_rate": 1.76
+          },
+          "l2": {
+            "accesses": 24934,
+            "hits": 10506,
+            "misses": 14428,
+            "evictions": 10332,
+            "writebacks": 1428,
+            "hit_rate": 42.14,
+            "miss_rate": 57.86
+          },
+          "l3": {
+            "accesses": 14428,
+            "hits": 1093,
+            "misses": 13335,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 7.58,
+            "miss_rate": 92.42
+          },
+          "itlb": {
+            "accesses": 3519684,
+            "hits": 3519421,
+            "misses": 263,
+            "evictions": 199,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "dtlb": {
+            "accesses": 1294097,
+            "hits": 1290837,
+            "misses": 3260,
+            "evictions": 3196,
+            "writebacks": 0,
+            "hit_rate": 99.75,
+            "miss_rate": 0.25
+          }
+        },
+        "branch": {
+          "total": 512807,
+          "taken": 163040,
+          "not_taken": 349767,
+          "mispredicted": 15904,
+          "accuracy": 96.9
+        }
+      },
+      "l1d": {
+        "memprof": 1.7581766096741398,
+        "cachegrind": 1.7229606494810241,
+        "error_pp": 0.03521596019311568
+      },
+      "l1i": {
+        "memprof": 0.05934798075233329,
+        "cachegrind": 0.06034273347613895,
+        "error_pp": 0.0009947527238056628
+      }
+    },
+    "qsort": {
+      "default": {
+        "total_records": 1099072,
+        "stalls": {
+          "cache": 77400,
+          "tlb": 440,
+          "branch": 612198
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 842061,
+            "hits": 842035,
+            "misses": 26,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "l1d": {
+            "accesses": 143601,
+            "hits": 143240,
+            "misses": 361,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.75,
+            "miss_rate": 0.25
+          },
+          "l2": {
+            "accesses": 387,
+            "hits": 0,
+            "misses": 387,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 0.0,
+            "miss_rate": 100.0
+          },
+          "l3": {
+            "accesses": 387,
+            "hits": 0,
+            "misses": 387,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 0.0,
+            "miss_rate": 100.0
+          },
+          "itlb": {
+            "accesses": 838798,
+            "hits": 838797,
+            "misses": 1,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 100.0,
+            "miss_rate": 0.0
+          },
+          "dtlb": {
+            "accesses": 143601,
+            "hits": 143591,
+            "misses": 10,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          }
+        },
+        "branch": {
+          "total": 116673,
+          "taken": 67590,
+          "not_taken": 49083,
+          "mispredicted": 34011,
+          "accuracy": 70.85
+        }
+      },
+      "reference": {
+        "Ir": 2736071,
+        "I1mr": 2141,
+        "ILmr": 2051,
+        "Dr": 601912,
+        "D1mr": 12436,
+        "DLmr": 7828,
+        "Dw": 238609,
+        "D1mw": 2712,
+        "DLmw": 1853
+      },
+      "geometry": [
+        "I1 cache:         32768 B, 64 B, 8-way associative",
+        "D1 cache:         49152 B, 64 B, 12-way associative",
+        "LL cache:         8388608 B, 64 B, 8-way associative"
+      ],
+      "matched": {
+        "total_records": 3829494,
+        "stalls": {
+          "cache": 2433788,
+          "tlb": 136880,
+          "branch": 820728
+        },
+        "caches": {
+          "l1i": {
+            "accesses": 2691519,
+            "hits": 2689402,
+            "misses": 2117,
+            "evictions": 1605,
+            "writebacks": 0,
+            "hit_rate": 99.92,
+            "miss_rate": 0.08
+          },
+          "l1d": {
+            "accesses": 803023,
+            "hits": 787910,
+            "misses": 15113,
+            "evictions": 14345,
+            "writebacks": 2969,
+            "hit_rate": 98.12,
+            "miss_rate": 1.88
+          },
+          "l2": {
+            "accesses": 17230,
+            "hits": 4499,
+            "misses": 12731,
+            "evictions": 8635,
+            "writebacks": 1293,
+            "hit_rate": 26.11,
+            "miss_rate": 73.89
+          },
+          "l3": {
+            "accesses": 12731,
+            "hits": 1040,
+            "misses": 11691,
+            "evictions": 0,
+            "writebacks": 0,
+            "hit_rate": 8.17,
+            "miss_rate": 91.83
+          },
+          "itlb": {
+            "accesses": 2633522,
+            "hits": 2633306,
+            "misses": 216,
+            "evictions": 152,
+            "writebacks": 0,
+            "hit_rate": 99.99,
+            "miss_rate": 0.01
+          },
+          "dtlb": {
+            "accesses": 801688,
+            "hits": 798482,
+            "misses": 3206,
+            "evictions": 3142,
+            "writebacks": 0,
+            "hit_rate": 99.6,
+            "miss_rate": 0.4
+          }
+        },
+        "branch": {
+          "total": 394286,
+          "taken": 161089,
+          "not_taken": 233197,
+          "mispredicted": 45596,
+          "accuracy": 88.44
+        }
+      },
+      "l1d": {
+        "memprof": 1.8820133420836016,
+        "cachegrind": 1.8022155306054222,
+        "error_pp": 0.07979781147817944
+      },
+      "l1i": {
+        "memprof": 0.07865446983654954,
+        "cachegrind": 0.07825089334304555,
+        "error_pp": 0.0004035764935039904
+      }
+    }
+  }
+}

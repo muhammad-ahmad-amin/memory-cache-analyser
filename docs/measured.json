@@ -1,0 +1,22 @@
+{
+  "matmul_naive": {
+    "hit": 89.99,
+    "branch": 98.33
+  },
+  "matmul_blocked": {
+    "hit": 99.01,
+    "branch": 99.22
+  },
+  "linked_list": {
+    "hit": 70.56,
+    "branch": 99.57
+  },
+  "bfs": {
+    "hit": 96.73,
+    "branch": 96.04
+  },
+  "qsort": {
+    "hit": 99.75,
+    "branch": 70.85
+  }
+}

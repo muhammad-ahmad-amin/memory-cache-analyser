@@ -64,11 +64,12 @@ def run(data):
                 20, "Compilation")
         response["program_stdout"] = checked([
             str(PIN_BIN), "-t", str(PINTOOL_SO), "-o", trace, "-m", mapping,
-            "-n", str(cfg.max_ins), "--", binary], 25, "Intel Pin")
+            "-n", str(cfg.max_ins), "-compact", "1", "--", binary], 25, "Intel Pin")
         if not Path(trace).stat().st_size:
             raise ValueError("Intel Pin produced an empty trace")
 
-    cmd = build_sim_cmd(trace, cfg) + ["--offset", str(data.get("offset", 0))]
+    response["truncated"] = "# truncated" in Path(mapping).read_text(errors="replace").splitlines()
+    cmd = build_sim_cmd(trace, cfg) + ["--compact", "--offset", str(data.get("offset", 0))]
     sim = json.loads(subprocess.check_output(cmd, timeout=25))
     response.update(map_source_attribution(binary, "program.cpp", mapping, sim))
     response["summary"] = {k: sim[k] for k in ("total_records", "stalls", "caches", "branch")}

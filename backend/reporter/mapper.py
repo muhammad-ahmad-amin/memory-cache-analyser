@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 import subprocess
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
@@ -66,8 +67,32 @@ def resolve_ips_with_addr2line(
         stack = frames.get(int(adjusted_ip, 16))
         if stack:
             result[ip] = next((f for f in stack if f[2] and
-                               f[1].rsplit("/", 1)[-1] == source_filename), stack[0])
+                               (f[1].rsplit("/", 1)[-1] == source_filename if source_filename
+                                else not f[1].startswith(("/usr/", "/build/")))), stack[0])
     return result
+
+
+def resolve_ips(binary, ips, offset, source):
+    """Use elfutils when built. Ask binutils for inline frames and unmapped IPs."""
+    resolver = Path(__file__).with_name("memprof_resolve")
+    resolved = {}
+    if resolver.is_file() and ips:
+        addresses = {int(ip, 16) - offset: ip for ip in ips}
+        try:
+            output = subprocess.run(
+                [resolver, binary], check=True, timeout=15, capture_output=True,
+                text=True, errors="replace", input="".join(f"{x:x}\n" for x in addresses))
+            for row in output.stdout.splitlines():
+                addr, number, func, path = row.split("\t", 3)
+                if int(number) and func != "??" and (
+                    Path(path).name == source if source else path.endswith((".c", ".cc", ".cpp", ".cxx"))
+                ):
+                    resolved[addresses[int(addr, 16)]] = (func, path, int(number))
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+            resolved.clear()
+    missing = [ip for ip in ips if ip not in resolved]
+    resolved.update(resolve_ips_with_addr2line(binary, missing, offset, source))
+    return resolved
 
 
 def generate_hint(st: Dict[str, Any]) -> Optional[str]:
@@ -81,6 +106,11 @@ def generate_hint(st: Dict[str, Any]) -> Optional[str]:
             "High DTLB & L1D misses: data is scattered across many 4KB pages. "
             "Consider contiguous arrays (std::vector), struct packing, or loop blocking."
         )
+    if st["l1d_misses"] >= 1000 and st["l2_misses"] * 4 < st["l1d_misses"]:
+        return (
+            "Most L1D misses hit in L2. Try walking adjacent elements in the inner loop "
+            "or blocking the loop. Replay with more L1D ways to check for conflicts."
+        )
     if l1d_miss_rate > 20 and st["l1d_misses"] > 50:
         return (
             "High L1D miss rate: likely strided or pointer-chasing access. "
@@ -88,8 +118,8 @@ def generate_hint(st: Dict[str, Any]) -> Optional[str]:
         )
     if st["l2_misses"] > 30:
         return (
-            "Frequent L2 misses hitting L3/DRAM: working set exceeds L2 capacity. "
-            "Tile loops to fit the L2 cache."
+            "Frequent L2 misses may reflect cold data, conflicts or capacity. "
+            "Compare a smaller tile with the original and check L2 misses and total stalls."
         )
     if bp_miss_rate > 15 and bp_total > 50:
         return (
@@ -106,9 +136,9 @@ def map_source_attribution(
     sim_output: Dict[str, Any],
 ) -> Dict[str, Any]:
     ip_stats: Dict[str, Dict[str, int]] = sim_output.get("ip_stats", {})
-    load_offset, _, _ = parse_module_map(map_path)
-    ips = list(ip_stats.keys())
-    resolved = resolve_ips_with_addr2line(binary_path, ips, load_offset, source_filename)
+    load_offset, low, high = parse_module_map(map_path)
+    ips = [ip for ip in ip_stats if not high or low <= int(ip,16) <= high]
+    resolved = resolve_ips(binary_path, ips, load_offset, source_filename)
 
     line_agg: Dict[int, Dict[str, Any]] = defaultdict(
         lambda: {
@@ -160,8 +190,9 @@ def map_source_attribution(
             ):
                 fa[k] += st.get(k, 0)
 
-        if lno > 0 and fpath.rsplit("/", 1)[-1] == source_filename:
-            la = line_agg[lno]
+        if lno > 0 and (not source_filename or fpath.rsplit("/", 1)[-1] == source_filename):
+            la = line_agg[lno if source_filename else (fpath, lno)]
+            la["file"] = fpath
             la["line"] = lno
             first = st.get("first_event", -1)
             if first >= 0:
@@ -198,6 +229,7 @@ def map_source_attribution(
         ev["line"] = lno if (lno > 0 and fpath.rsplit("/", 1)[-1] == source_filename) else None
 
     return {
-        "line_stats": {str(item["line"]): item for item in line_list},
+        "line_stats": {(str(item["line"]) if source_filename else
+                        f"{item['file']}:{item['line']}"): item for item in line_list},
         "hotspots": hotspots,
     }

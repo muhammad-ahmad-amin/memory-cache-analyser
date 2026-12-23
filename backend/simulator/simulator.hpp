@@ -96,6 +96,7 @@ public:
     const std::vector<VisualEvent>& visual_events() const { return visual_events_; }
 
     uint64_t total_records() const { return total_records_; }
+    uint64_t transfers() const { return transfers_; }
     uint64_t total_cache_stall_cycles() const { return cache_stalls_; }
     uint64_t total_tlb_stall_cycles() const { return tlb_stalls_; }
     uint64_t total_branch_stall_cycles() const { return branch_stalls_; }
@@ -113,6 +114,7 @@ private:
     std::unordered_map<uint64_t, IPStats> ip_stats_;
     std::vector<VisualEvent> visual_events_;
     uint64_t total_records_ = 0;
+    uint64_t transfers_ = 0;
     uint64_t cache_stalls_ = 0;
     uint64_t tlb_stalls_ = 0;
     uint64_t branch_stalls_ = 0;
