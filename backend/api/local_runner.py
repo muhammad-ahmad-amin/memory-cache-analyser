@@ -42,6 +42,9 @@ def execute(key, data):
     for artifact in ("api/worker.py", "reporter/mapper.py", "simulator/memprof_sim",
                      "pintool/obj-intel64/memprof_pin.so"):
         args.extend(["--ro-bind", str(ROOT / artifact), "/app/" + artifact])
+    resolver = ROOT / "reporter/memprof_resolve"
+    if resolver.is_file():
+        args.extend(["--ro-bind", str(resolver), "/app/reporter/memprof_resolve"])
     args.extend(["--chdir", "/app", "python3", "-B", "-m", "api.worker"])
     try:
         return subprocess.run(args, input=data, stdout=subprocess.PIPE,

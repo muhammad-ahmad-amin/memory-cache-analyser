@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>memprof | Cache and memory performance analysis</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#174761;background:#fbfaf5;font:18px/1.47 "Segoe UI",Arial,sans-serif}
+main{margin:auto;max-width:940px;padding:40px}section{padding:32px 0;border-top:1px solid #9ebebc}
+h1,h2{font:normal 2.45em/1.06 Georgia,serif;letter-spacing:-.038em;margin:.35em 0;color:#14506a}
+h1{font-size:3.5em}b,em{color:#067567}small,footer{font:600 .72em/1.5 Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;color:#a64a20}
+p{margin:.72em 0}table{border-collapse:collapse;width:100%;font-size:.94em}td,th{padding:.48em;text-align:right;border-bottom:1px solid #bed2d2;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left}th{color:#077568}
+code{font:.9em Consolas,monospace;color:#98461b}
+nav{position:fixed;right:2vw;bottom:2vh;background:#fbfaf5;display:flex;align-items:center;gap:12px;padding:8px}
+button,a{font:inherit;color:#075e7f}button{background:#106286;color:white;border:none;border-radius:4px;padding:6px 12px;cursor:pointer}
+figure{margin:1em 0}figure div{display:grid;grid-template-columns:8em 1fr 4.5em;gap:.55em;align-items:center;margin:.4em 0}
+i{background:#0a8279;height:1.1em;width:var(--w)}figure div:first-child i{background:#c75b25}
+header{display:grid;grid-template-columns:1fr .8fr;align-items:center}img{width:100%;mask-image:radial-gradient(ellipse,#fff 46%,transparent 72%)}
+.present main{max-width:none;margin:0;padding:0}
+.present section{display:none;border:0}
+.present section.current{display:flex;flex-direction:column;justify-content:center;padding:5vh 8vw;min-height:96vh;font-size:min(2.04vw,3.35vh)}
+.present .detail{display:none}.present h2{font-size:2.3em}.present h1{font-size:3em}
+@media screen and (max-width:640px){main{padding:18px}body{font-size:15px}header{display:block}header img{display:none}section{overflow:auto}td,th{padding:4px}.present section.current{font-size:4vw}}
+@page{size:A4;margin:16mm}
+@media print{body{font-size:14px}nav{display:none}main{padding:0}section{padding:17px 0;break-inside:avoid}
+section:nth-child(3),section:nth-child(5),section:nth-child(7){break-before:page}
+.present section,.present section.current{display:flex;flex-direction:column;justify-content:center;padding:6vh 8vw;height:100vh;font-size:2.02vw;break-before:page}
+.present section:first-child{break-before:auto}*{print-color-adjust:exact}}
+.present header img{height:38vh;object-fit:contain}
+.present header h2{font-size:1.65em}
+.present header h1{margin:.12em 0}
+.present section:first-child{font-size:min(1.85vw,3.1vh)}
+@media print{.present section:first-child{font-size:1.85vw}
+.present section,.present section.current{height:99vh;min-height:0;overflow:hidden;break-after:page}}
+</style>
+<main>
+<section>
+<small>NUST &nbsp; / &nbsp; Computer Architecture &nbsp; / &nbsp; Final project</small>
+<header><div><h1>memprof</h1><h2>Where does the CPU wait?</h2></div><img src="../frontend/src/components/landing/package1.webp" alt="Exploded processor illustration"></header>
+<p>A user-space profiler for C and C++ programs. Intel Pin captures the instructions and memory accesses that drive our cache, translation and branch models.</p>
+<footer>Muhammad Ahmad Amin · 502217<br>Hassan Jamal · 519530<br>Suleman Asghar · 519964</footer>
+</section>
+<section>
+<small>01 &nbsp; / &nbsp; Research question</small>
+<h2>Which lines of code cost the most cycles?</h2>
+<p>Two loops can compute the same answer and place very different demands on memory. We use a recorded execution to connect source lines to cache misses and predict the effect of changing the hardware.</p>
+<p><b>Case study.</b> We compare two ways to multiply 64 × 64 matrices. Both programs printed the same first element, 192. We measured the difference in cache traffic and estimated stalls.</p>
+<p class="detail">The tool runs without hardware counters. The CLI accepts a trusted Linux executable and arguments. The workspace compiles source inside a disposable worker. Each replay keeps the recorded addresses and branch outcomes fixed so only the selected model changes.</p>
+</section>
+<section>
+<small>02 &nbsp; / &nbsp; Method</small>
+<h2>From a running program to a source line</h2>
+<p><b>Capture.</b> Pin 3.30 records instruction fetches, memory reads and writes, and conditional branches. The default scope is the main executable.</p>
+<p><b>Replay.</b> A C++17 simulator checks separate instruction and data caches and TLBs, shared L2 and L3, and a two-bit bimodal or Gshare predictor.</p>
+<p><b>Explain.</b> ELF symbols identify functions. DWARF line information and inline frames connect addresses to source. The profiler ranks stalls and suggests changes to test.</p>
+<p class="detail">The CLI buffers 16-byte records with two 48-bit addresses, a 16-bit size and 16-bit flags. Extended mode preserves wider addresses and thread IDs in 24 bytes. The module map corrects for relocation. elfutils supplies symbols and locations, with addr2line for inline stacks and unresolved addresses. Stripped binaries may have incomplete attribution.</p>
+</section>
+<section>
+<small>03 &nbsp; / &nbsp; Experimental setup</small>
+<h2>One trace supports several hardware configurations</h2>
+<table><tr><th>Component</th><th>Workspace setting</th><th>Added cycles</th></tr>
+<tr><td>L1 instruction and data</td><td>32 KiB each, 8 ways</td><td>0 on hit</td></tr>
+<tr><td>L2</td><td>256 KiB, 8 ways</td><td>12 on hit</td></tr>
+<tr><td>L3</td><td>2 MiB, 16 ways</td><td>40 on hit</td></tr>
+<tr><td>DRAM</td><td>64-byte line fill</td><td>200</td></tr>
+<tr><td>ITLB and DTLB</td><td>64 entries each, 4 KiB pages</td><td>40 per miss</td></tr>
+<tr><td>Gshare</td><td>4,096 counters</td><td>18 per error</td></tr></table>
+<p class="detail">We compiled all five workloads using GCC 15.2 with C++17, -O2 and -g. The default run uses LRU and a 1.5 million instruction cap. All five completed. The model adds penalties without overlap. Real processors can hide latency through prefetching and concurrent execution.</p>
+</section>
+<section>
+<small>04 &nbsp; / &nbsp; Locality</small>
+<h2>Blocking reduced the L1 data miss rate by about 90%</h2>
+<figure><div>Naive<i style="--w:100%"></i><b>10.01%</b></div><div>Blocked<i style="--w:9.89%"></i><b>0.99%</b></div></figure>
+<p>In the naive loop, consecutive reads of <code>B[k * N + j]</code> are 512 bytes apart. The blocked loop traverses adjacent doubles in 16 × 16 tiles, reusing cache lines.</p>
+<p><b>27,269 → 4,128</b> L1 data misses. Estimated total stalls fell from 664,734 to 367,936 cycles.</p>
+<p class="detail">The two programs change both tiling and loop order. The blocked loop also updates the result matrix more frequently. Counts and rates therefore answer different questions. This experiment does not isolate the effect of tiling alone or establish wall-clock speedup.</p>
+</section>
+<section>
+<small>05 &nbsp; / &nbsp; Five workloads</small>
+<h2>The dominant cost depends on the workload</h2>
+<table><tr><th>Program</th><th>L1D miss rate</th><th>Branch accuracy</th><th>TLB cycles</th></tr>
+<tr><td>Naive matrix</td><td>10.01%</td><td>98.33%</td><td>1,280</td></tr>
+<tr><td>Blocked matrix</td><td>0.99%</td><td>99.22%</td><td>1,240</td></tr>
+<tr><td>Linked list</td><td>29.44%</td><td>99.57%</td><td>96,840</td></tr>
+<tr><td>Breadth-first search</td><td>3.27%</td><td>96.04%</td><td>1,400</td></tr>
+<tr><td>Quicksort</td><td>0.25%</td><td>70.85%</td><td>440</td></tr></table>
+<p>Linked-list traversal had the highest data miss rate. In Quicksort, branch errors accounted for 612,198 of 690,038 estimated stall cycles.</p>
+<p class="detail">For the linked list, test an ordering that stores successive nodes together. For Quicksort, compare branch prediction policies before changing the partition loop. The tool offers hypotheses. Only another measurement can show whether a change helped.</p>
+</section>
+<section>
+<small>06 &nbsp; / &nbsp; Independent checks</small>
+<h2>All five programs met the L1 tolerance</h2>
+<p>We matched Cachegrind’s 48 KiB data cache and 32 KiB instruction cache and included libraries. All miss rates were within 0.5 percentage points.</p>
+<table><tr><th>Program</th><th>memprof D1</th><th>Cachegrind D1</th><th>Gap (pp)</th></tr>
+<tr><td>Naive matrix</td><td>1.898%</td><td>1.834%</td><td>0.064</td></tr>
+<tr><td>Blocked matrix</td><td>1.712%</td><td>1.663%</td><td>0.050</td></tr>
+<tr><td>Linked list</td><td>7.113%</td><td>6.823%</td><td>0.290</td></tr>
+<tr><td>Breadth-first search</td><td>1.758%</td><td>1.723%</td><td>0.035</td></tr>
+<tr><td>Quicksort</td><td>1.882%</td><td>1.802%</td><td>0.080</td></tr></table>
+<p class="detail">We selected a 0.5 percentage point absolute tolerance. The largest instruction miss-rate gap was below 0.001 percentage points. Differences in read-modify-write accounting, split accesses and address placement affect totals. Cachegrind models a unified last level, so these comparisons cover only L1. Six synthetic reads at byte offsets 0, 4, 64, 0, 128 and 64 produced exactly three hits and three misses.</p>
+</section>
+<section>
+<small>07 &nbsp; / &nbsp; Live demonstration</small>
+<h2>Test a change before recommending it</h2>
+<p>Open the <a href="http://127.0.0.1:5173/">workspace</a> and run naive matrix multiplication. Rank lines by L1D misses and inspect the strided read on line 15.</p>
+<p>Replay the same trace with FIFO. Then run the blocked benchmark under the original LRU settings and compare the results. Download the report to preserve the evidence.</p>
+<p class="detail">Reproduce the measurements with <code>python3 -m backend.validate</code>. The repository includes the exact <a href="validation.json">run data</a>, <a href="validation.md">validation tables</a>, <a href="example/report.html">sample report</a> and setup instructions. These measurements represent one build and machine. Compiler changes and address layout can alter results.</p>
+<p class="detail"><b>Conclusion.</b> The strongest improvement we measured came from changing matrix access order and tile size together. A low cache miss rate alone did not identify an efficient program. Quicksort spent most of its modeled stall budget on branch prediction.</p>
+<footer>NUST · Department of Computer Science · memprof</footer>
+</section>
+</main>
+<nav><button id="toggle">Present</button><button id="back" aria-label="Previous">←</button><span id="counter"></span><button id="next" aria-label="Next">→</button></nav>
+<script>
+const pages=[...document.querySelectorAll("section")], body=document.body
+let i=0
+function show(n){
+ i=Math.max(0,Math.min(n,pages.length-1))
+ pages.forEach((s,k)=>s.classList.toggle("current",i===k))
+ document.querySelector("#counter").textContent=(i+1)+" / "+pages.length
+ if(body.classList.contains("present"))scrollTo(0,0)
+ else pages[i].scrollIntoView()
+}
+function mode(){
+ const active=body.classList.toggle("present")
+ document.querySelector("#toggle").textContent=active?"Report":"Present"
+ document.querySelector("style").sheet.insertRule("@page {size:"+(active?"13.333in 7.5in;margin:0":"A4;margin:16mm")+"}",document.querySelector("style").sheet.cssRules.length)
+ show(i)
+}
+document.querySelector("#toggle").onclick=mode
+document.querySelector("#back").onclick=()=>show(i-1)
+document.querySelector("#next").onclick=()=>show(i+1)
+document.onkeydown=e=>{
+ if(e.key==="ArrowLeft")show(i-1)
+ if(e.key==="ArrowRight")show(i+1)
+ if(e.key==="Escape"&&body.classList.contains("present"))mode()
+}
+if(location.hash==="#present")mode()
+else show(0)
+</script></html>

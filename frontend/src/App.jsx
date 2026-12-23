@@ -11,6 +11,7 @@ import { bundledPresets, mergePresets } from "./benchmarkPresets";
 import "./workspace.css";
 import ConfigPanel from "./components/ConfigPanel";
 import SummaryCards from "./components/SummaryCards";
+import RankedLines from "./components/RankedLines";
 import AnnotatedCodeView from "./components/AnnotatedCodeView";
 import CacheVisualizer from "./components/CacheVisualizer";
 import BranchView from "./components/BranchView";
@@ -366,6 +367,8 @@ export default function App() {
                 </AnimatePresence>
                 <details className="more-trace">
                   <summary>Full run statistics</summary>
+                  {result.truncated && <p role="status">Instruction limit reached. Results cover the captured prefix only.</p>}
+                  <RankedLines result={result} />
                   <SummaryCards summary={result.summary} />
                 </details>
               </>

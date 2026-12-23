@@ -61,7 +61,26 @@
   overflow-wrap: anywhere;
 }
 .journey-map {
+  position: relative;
   padding: 16px 4% 24px;
+}
+.travel-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background: currentColor;
+  color: #0074aa;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 4px #10739927;
+  pointer-events: none;
+  z-index: 1;
+}
+.travel-dot { left: 0; top: 0; transform: translate(-100vw); }
+.travel-dot.returning {
+  color: #00816c;
+  box-shadow: 0 0 0 4px #00816c28;
 }
 .map-heading {
   display: flex;
@@ -323,6 +342,19 @@
 }
 .engineering {
   margin-block: 18px;
+}
+.signal-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.signal-heading button {
+  color: var(--sea);
+  background: transparent;
+  border: 1px solid #b4cfca;
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
 }
 .engineering h3 {
   margin-top: 22px !important;

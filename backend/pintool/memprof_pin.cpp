@@ -16,8 +16,9 @@ KNOB<std::string> KnobMapFile(KNOB_MODE_WRITEONCE, "pintool",
     "m", "memprof.map", "Output module base address map");
 KNOB<UINT64> KnobMaxIns(KNOB_MODE_WRITEONCE, "pintool",
     "n", "2000000", "Maximum instructions to trace (0 = unlimited)");
-KNOB<std::string> KnobTargetImg(KNOB_MODE_WRITEONCE, "pintool",
-    "img", "", "Only trace instructions in images matching substring (empty = main exec)");
+KNOB<BOOL> Compact(KNOB_MODE_WRITEONCE, "pintool", "compact", "0", "16-byte records");
+KNOB<BOOL> AllImages(KNOB_MODE_WRITEONCE, "pintool", "all_images", "0", "Include shared objects");
+KNOB<BOOL> AllControl(KNOB_MODE_WRITEONCE, "pintool", "all_control", "0", "Record unconditional transfers too");
 
 static std::ofstream trace_out;
 static std::ofstream map_out;
@@ -46,8 +47,19 @@ static std::vector<TraceRecord> buffer;
 
 static void flush_buffer() {
     if (!buffer.empty()) {
-        trace_out.write(reinterpret_cast<const char*>(buffer.data()),
+        if (Compact.Value()) {
+            static std::vector<CompactRecord> packed;
+            packed.resize(buffer.size());
+            for (size_t i = 0; i < buffer.size(); ++i) {
+                if (!packed[i].pack(buffer[i])) {
+                    std::cerr << "Compact trace overflow. Use extended format.\n";
+                    PIN_ExitProcess(2);
+                }
+            }
+            trace_out.write(reinterpret_cast<const char*>(packed.data()), packed.size()*sizeof(CompactRecord));
+        } else trace_out.write(reinterpret_cast<const char*>(buffer.data()),
                         buffer.size() * sizeof(TraceRecord));
+        if (!trace_out) PIN_ExitProcess(3);
         buffer.clear();
     }
 }
@@ -76,7 +88,10 @@ static VOID PIN_FAST_ANALYSIS_CALL record_ifetch(ADDRINT ip, UINT32 size, THREAD
     {
         std::lock_guard<std::mutex> lk(trace_lock);
         stop = KnobMaxIns.Value() && ++ins_count > KnobMaxIns.Value();
-        if (stop) flush_buffer();
+        if (stop) {
+            map_out << "# truncated\n";
+            flush_buffer();
+        }
     }
     // Fini takes the trace lock too.
     if (stop) {
@@ -104,6 +119,10 @@ static VOID PIN_FAST_ANALYSIS_CALL record_branch(ADDRINT ip, ADDRINT target, BOO
     emit_record(ip, target, 0, flag, tid);
 }
 
+static VOID PIN_FAST_ANALYSIS_CALL record_transfer(ADDRINT ip, ADDRINT target, THREADID tid) {
+    emit_record(ip, target, 0, TRACE_UNCONDITIONAL, tid);
+}
+
 static VOID ImageLoad(IMG img, VOID* v) {
     std::lock_guard<std::mutex> lk(trace_lock);
     ADDRINT low = IMG_LowAddress(img);
@@ -121,7 +140,7 @@ static VOID ImageLoad(IMG img, VOID* v) {
 
 static VOID Instruction(INS ins, VOID* v) {
     ADDRINT ip = INS_Address(ins);
-    if (main_low != 0 && (ip < main_low || ip > main_high)) {
+    if (!AllImages.Value() && main_low != 0 && (ip < main_low || ip > main_high)) {
         return; // Focus on main executable so libc noise doesn't dominate
     }
 
@@ -168,6 +187,10 @@ static VOID Instruction(INS ins, VOID* v) {
                        IARG_BRANCH_TAKEN,
                        IARG_THREAD_ID,
                        IARG_END);
+    } else if (AllControl.Value() && (INS_IsBranch(ins) || INS_IsCall(ins) || INS_IsRet(ins))) {
+        INS_InsertCall(ins, IPOINT_BEFORE, (AFUNPTR)record_transfer,
+                       IARG_FAST_ANALYSIS_CALL, IARG_INST_PTR,
+                       IARG_BRANCH_TARGET_ADDR, IARG_THREAD_ID, IARG_END);
     }
 }
 

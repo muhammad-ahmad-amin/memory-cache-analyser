@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
+from tempfile import TemporaryDirectory
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 
@@ -68,14 +70,15 @@ class SimConfigModel(BaseModel):
     @model_validator(mode="after")
     def validate_geometry(self):
         for name, value in self.model_dump().items():
-            if name not in ("policy", "bp", "max_ins") and value & (value - 1):
+            if name in ("l1d_block","dtlb_entries","itlb_entries","bp_size") and value & (value - 1):
                 raise ValueError(f"{name} must be a power of two")
         for level, limit in (("l1d", 65536), ("l1i", 131072),
                              ("l2", 2097152), ("l3", 16777216)):
             size = getattr(self, level + "_size")
             ways = getattr(self, level + "_assoc")
             block = self.l1d_block if level == "l1d" else 64
-            if ways > 16 or size > limit or size < ways * block:
+            sets, extra = divmod(size, ways * block)
+            if ways > 16 or size > limit or not sets or extra or sets & (sets - 1):
                 raise ValueError(f"Invalid {level} geometry")
         if self.l1d_block > 64 or self.bp_size > 65536 or max(self.itlb_entries, self.dtlb_entries) > 1024:
             raise ValueError("Block, predictor or TLB exceeds supported size")
@@ -200,6 +203,24 @@ def analyze(req: AnalyzeRequest):
         while len(TRACE_CACHE) > MAX_CACHED_TRACES:
             remove(TRACE_CACHE.popitem(last=False)[0])
         return result
+
+
+report_lock = threading.Lock()
+
+
+@app.post("/api/report")
+def download_report(req: WhatIfRequest):
+    from importlib import import_module
+    reporter = import_module("backend.reporter.report" if __package__ == "backend.api" else "reporter.report")
+    result = what_if(req)
+    result.update(config=req.config.model_dump(), scope="Main executable", program="program.cpp", record_bytes=16)
+    with report_lock, TemporaryDirectory() as td:
+        path = Path(td) / "memprof.html"
+        reporter.export(result, [path])
+        return Response(path.read_bytes(), media_type="text/html", headers={
+            "Content-Disposition": "attachment; filename=memprof.html",
+            "Cache-Control": "no-store",
+        })
 
 
 @app.post("/api/what-if")

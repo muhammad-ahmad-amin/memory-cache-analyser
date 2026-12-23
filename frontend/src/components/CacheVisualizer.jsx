@@ -11,9 +11,10 @@ import {
 } from "lucide-react";
 import useReducedMotion from "../useReducedMotion";
 import TraceBoard from "./TraceBoard";
+import { SignalDiagrams } from "./Hardware";
 import CpuDatapathDiagram from "./CpuDatapathDiagram";
 import MemoryHierarchyDiagram from "./MemoryHierarchyDiagram";
-import { eventRoute } from "../route";
+import { eventRoute, walk } from "../route";
 import AddressDecoder from "./AddressDecoder";
 
 const SPEEDS = [
@@ -43,21 +44,25 @@ export default function CacheVisualizer({
   const [inspect, select] = useState(null);
   const [hotOnly, setHotOnly] = useState(false);
   const current = memEvents[step];
+  const position = page.offset + step;
+  const eventKey = position + "-" + restart;
+  const [cursor, setCursor] = useState(null);
+  const phase = cursor?.eventKey === eventKey ? cursor.phase : 0;
+  const moveTo = (next) => setCursor({ eventKey, phase: next });
   const route = current && eventRoute(current);
-  const steps = current?.kind === "BRANCH" ? 4 : (route?.length || 1) * 2 - 1;
+  const path = current ? walk(current) : [];
   const details = {
     event: current,
     config,
     caches,
     route,
-    steps,
-    phase: steps,
+    phase,
+    path,
     inspect,
     select,
     mode,
     setMode,
   };
-  const position = page.offset + step;
   const { sets: l1dSets, misses: l1dSetMisses } = cacheAt(
     checkpoint,
     page.misses,
@@ -203,7 +208,9 @@ export default function CacheVisualizer({
 
         {current && (
           <TraceBoard
-            key={position + "-" + restart}
+            key={eventKey}
+            phase={phase}
+            onStep={moveTo}
             config={config}
             event={current}
             playing={playing && !loading}
@@ -223,12 +230,11 @@ export default function CacheVisualizer({
         <summary>Hardware details and cache contents</summary>
         {advanced && current && (
           <>
-            <section className="engineering">
-              <h3>CPU signals</h3>
+            <SignalDiagrams eventKey={eventKey} speed={SPEEDS[speedIdx].rate}>
               <CpuDatapathDiagram {...details} />
               <h3>Cache and address translation</h3>
               <MemoryHierarchyDiagram {...details} />
-            </section>
+            </SignalDiagrams>
             {current && (
               <div
                 style={{

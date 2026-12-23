@@ -1,4 +1,5 @@
 import React from "react";
+import useReducedMotion from "../useReducedMotion";
 
 export const cyan = "#12679c",
   mint = "#087569",
@@ -6,6 +7,58 @@ export const cyan = "#12679c",
   copper = "#a44e23",
   muted = "#546c7b",
   coral = "#b94327";
+
+// Replay the selected access independently so it can be studied while stepping.
+export function SignalDiagrams({ eventKey, speed, children }) {
+  const section = React.useRef(null);
+  const animations = React.useRef([]);
+  const reduced = useReducedMotion();
+  const [paused, setPaused] = React.useState(reduced);
+  React.useEffect(() => setPaused(reduced), [reduced]);
+
+  React.useLayoutEffect(() => {
+    const running = [];
+    for (const board of section.current.querySelectorAll("svg.silicon")) {
+      const dots = [...board.querySelectorAll("[data-start]")];
+      const first = Math.min(0, ...dots.map(dot => Number(dot.dataset.start)));
+      const period = Math.max(0, ...dots.map(dot => Number(dot.dataset.stop))) - first + 0.15;
+      for (const dot of dots) {
+        const { start, stop, reverse } = dot.dataset;
+        const from = (start - first) / period;
+        const to = (stop - first) / period;
+        const backwards = reverse === "true";
+        running.push(dot.animate([
+          { offset: from, offsetDistance: backwards ? "100%" : "0%", opacity: 0 },
+          { offset: from + (to - from) * 0.06, opacity: 1 },
+          { offset: to - (to - from) * 0.06, opacity: 1 },
+          { offset: to, offsetDistance: backwards ? "0%" : "100%", opacity: 0 },
+        ], { duration: period * 850, iterations: Infinity }));
+      }
+    }
+    animations.current = running;
+    return () => running.forEach(animation => animation.cancel());
+  }, [eventKey]);
+
+  React.useLayoutEffect(() => {
+    for (const animation of animations.current) {
+      animation.updatePlaybackRate(speed);
+      if (paused) animation.pause();
+      else animation.play();
+    }
+  }, [eventKey, speed, paused]);
+
+  return (
+    <section className="engineering" ref={section}>
+      <div className="signal-heading">
+        <h3>CPU signals</h3>
+        <button type="button" onClick={() => setPaused(!paused)}>
+          {paused ? "Play dots" : "Pause dots"}
+        </button>
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export function Board({ title, children, focus = "" }) {
   return (
@@ -38,7 +91,7 @@ export function Board({ title, children, focus = "" }) {
             height="18"
             patternUnits="userSpaceOnUse"
           >
-            <circle cx="2" cy="2" r="0.85" fill="#557390" opacity=".4" />
+            <circle cx="2" cy="2" r="0.85" fill="#557390" opacity=".18" />
           </pattern>
           <pattern
             id="contacts"
@@ -95,7 +148,7 @@ export function Board({ title, children, focus = "" }) {
   );
 }
 
-// Time is expressed in playback beats. Both diagrams use the trace player's clock.
+// Start and stop are expressed in playback beats.
 export function Bus({
   d,
   start,
@@ -108,14 +161,14 @@ export function Bus({
   const arrow = live ? "url(#arrow-" + tone.slice(1) + ")" : undefined;
   return (
     <g fill="none" className={dashed ? "signal-wire" : "data-wire"}>
-      <path d={d} stroke="#d6e5e5" strokeWidth="8" />
+      <path d={d} stroke="#d6e5e5" strokeWidth={live ? 8 : 4} />
       <path
         d={d}
         stroke={live ? tone : "#b3c4c8"}
         strokeWidth={live ? 2.3 : 1.6}
         markerStart={reverse ? arrow : undefined}
         markerEnd={reverse ? undefined : arrow}
-        opacity={live ? 0.9 : 0.65}
+        opacity={live ? 0.9 : 0.35}
         strokeDasharray={dashed ? "5 5" : undefined}
       />
       {live && (
@@ -123,11 +176,17 @@ export function Bus({
           data-start={start}
           data-stop={stop}
           data-reverse={reverse}
+          aria-hidden="true"
+          style={{
+            offsetPath: `path("${d}")`,
+            offsetAnchor: "0px 0px",
+            offsetRotate: "0deg",
+            pointerEvents: "none",
+          }}
           opacity="0"
         >
-          <circle r="12" fill={tone} opacity=".16" />
-          <circle r="6" fill={tone} />
-          <circle r="2.8" fill="#fff" />
+          <circle r="13" fill={tone} opacity=".2" />
+          <circle r="7" fill={tone} stroke="white" strokeWidth="2" />
         </g>
       )}
     </g>

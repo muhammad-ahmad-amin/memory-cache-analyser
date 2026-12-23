@@ -1,5 +1,5 @@
 FROM docker:27-cli AS cli
-FROM ubuntu:22.04
+FROM ubuntu:22.04 AS base
 COPY --from=cli /usr/local/bin/docker /usr/local/bin/docker
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -18,10 +18,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Intel Pin 3.30 (x86_64 Linux)
+# Pass --build-context pinsdk=/path/to/extracted/pin to reuse a local SDK.
+FROM base AS download
 RUN mkdir -p /opt/pin && \
-    curl -fsSL "https://software.intel.com/sites/landingpage/pintool/downloads/pin-3.30-98830-g1d7b601b3-gcc-linux.tar.gz" \
-    | tar -xz --strip-components=1 -C /opt/pin && chmod -R a+rX /opt/pin
+    curl --retry 3 --retry-all-errors --max-time 240 -fsSL "https://software.intel.com/sites/landingpage/pintool/downloads/pin-3.30-98830-g1d7b601b3-gcc-linux.tar.gz" -o /tmp/pin.tgz && \
+    tar -xzf /tmp/pin.tgz --strip-components=1 -C /opt/pin
+
+FROM scratch AS pinsdk
+COPY --from=download /opt/pin/ /
+
+FROM base
+COPY --from=pinsdk / /opt/pin/
+RUN chmod -R a+rX /opt/pin && chmod +x /opt/pin/pin /opt/pin/intel64/bin/pinbin
 
 WORKDIR /app/backend
 
@@ -33,6 +41,7 @@ COPY benchmarks benchmarks
 COPY simulator simulator
 COPY reporter reporter
 COPY pintool pintool
+RUN g++ -std=c++17 -O2 reporter/resolve.cpp -ldw -lelf -o reporter/memprof_resolve
 
 # Build C++17 Simulator & run unit tests
 RUN make -C /app/backend/simulator clean && make -C /app/backend/simulator && make -C /app/backend/simulator test

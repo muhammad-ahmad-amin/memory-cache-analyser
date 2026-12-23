@@ -195,6 +195,7 @@ void Simulator::handle_branch(uint64_t ip, uint64_t target, bool taken) {
 }
 
 void Simulator::process(const TraceRecord& rec) {
+    if (rec.flags & TRACE_UNCONDITIONAL) ++transfers_;
     ++total_records_;
     dependency_ = (rec.flags & TRACE_RAW) != 0;
     if (rec.flags & TRACE_IFETCH) {

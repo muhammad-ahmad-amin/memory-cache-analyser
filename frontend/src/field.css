@@ -437,3 +437,11 @@ input[type="range"] {
     justify-content: flex-start;
   }
 }
+.line-ranking {display:flow-root;margin:12px 0;color:var(--ink)}
+.line-ranking summary {cursor:pointer;padding:10px 0;font-weight:600}
+.line-ranking label {display:block;clear:both;margin:12px 0}
+.line-ranking button {float:right;color:white;background:#106286;border:0;border-radius:5px;padding:10px 14px;cursor:pointer}
+.line-ranking button:disabled {opacity:.65;cursor:wait}
+.line-ranking [role=alert] {clear:both;color:var(--rust)}
+.line-ranking td,.line-ranking th {padding:8px}
+@media(max-width:560px){.line-ranking button{float:none}}
