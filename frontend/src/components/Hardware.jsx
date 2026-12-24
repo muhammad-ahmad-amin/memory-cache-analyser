@@ -9,7 +9,7 @@ export const cyan = "#12679c",
   coral = "#b94327";
 
 // Replay the selected access independently so it can be studied while stepping.
-export function SignalDiagrams({ eventKey, speed, children }) {
+export function SignalDiagrams({ eventKey, speed, finished, children }) {
   const section = React.useRef(null);
   const animations = React.useRef([]);
   const reduced = useReducedMotion();
@@ -17,6 +17,7 @@ export function SignalDiagrams({ eventKey, speed, children }) {
   React.useEffect(() => setPaused(reduced), [reduced]);
 
   React.useLayoutEffect(() => {
+    if (finished) return;
     const running = [];
     for (const board of section.current.querySelectorAll("svg.silicon")) {
       const dots = [...board.querySelectorAll("[data-start]")];
@@ -36,8 +37,11 @@ export function SignalDiagrams({ eventKey, speed, children }) {
       }
     }
     animations.current = running;
-    return () => running.forEach(animation => animation.cancel());
-  }, [eventKey]);
+    return () => {
+      running.forEach(animation => animation.cancel());
+      animations.current = [];
+    };
+  }, [eventKey, finished]);
 
   React.useLayoutEffect(() => {
     for (const animation of animations.current) {
@@ -45,14 +49,14 @@ export function SignalDiagrams({ eventKey, speed, children }) {
       if (paused) animation.pause();
       else animation.play();
     }
-  }, [eventKey, speed, paused]);
+  }, [eventKey, speed, paused, finished]);
 
   return (
     <section className="engineering" ref={section}>
       <div className="signal-heading">
         <h3>CPU signals</h3>
-        <button type="button" onClick={() => setPaused(!paused)}>
-          {paused ? "Play dots" : "Pause dots"}
+        <button type="button" disabled={finished} onClick={() => setPaused(!paused)}>
+          {finished ? "Dots stopped" : paused ? "Play dots" : "Pause dots"}
         </button>
       </div>
       {children}

@@ -8,6 +8,7 @@ import {
   SkipForward,
   RotateCcw,
   AlertTriangle,
+  Flag,
 } from "lucide-react";
 import useReducedMotion from "../useReducedMotion";
 import TraceBoard from "./TraceBoard";
@@ -31,7 +32,8 @@ export default function CacheVisualizer({
   config,
   page,
   step,
-  seek,
+  seek: seekEvent,
+  onComplete,
   loading,
   code,
 }) {
@@ -47,10 +49,16 @@ export default function CacheVisualizer({
   const position = page.offset + step;
   const eventKey = position + "-" + restart;
   const [cursor, setCursor] = useState(null);
-  const phase = cursor?.eventKey === eventKey ? cursor.phase : 0;
+  const [complete, setComplete] = useState(false);
+  const finished = complete && position === page.count - 1;
+  const seek = (index) => {
+    setComplete(false);
+    return seekEvent(index);
+  };
   const moveTo = (next) => setCursor({ eventKey, phase: next });
   const route = current && eventRoute(current);
   const path = current ? walk(current) : [];
+  const phase = finished ? path.length - 1 : cursor?.eventKey === eventKey ? cursor.phase : 0;
   const details = {
     event: current,
     config,
@@ -71,8 +79,17 @@ export default function CacheVisualizer({
     config.l1d_block,
   );
 
-  const finish = async () => {
-    if (position + 1 >= page.count || (await seek(position + 1)) === false) {
+  const finishTrace = async () => {
+    setPlaying(false);
+    if (position !== page.count - 1 && !(await seekEvent(page.count - 1))) return;
+    select(null);
+    setComplete(true);
+    onComplete();
+  };
+
+  const advanceEvent = async () => {
+    if (position + 1 >= page.count) return finishTrace();
+    if (!(await seek(position + 1))) {
       setPlaying(false);
     }
   };
@@ -102,8 +119,8 @@ export default function CacheVisualizer({
             gap: 10,
           }}
         >
-          <h3 style={{ margin: 0 }}>
-            {loading ? "Loading trace…" : "Playback"}
+          <h3 style={{ margin: 0 }} aria-live="polite">
+            {loading ? "Loading trace…" : finished ? "Playback complete" : "Playback"}
           </h3>
           <div
             className="play-actions"
@@ -159,6 +176,14 @@ export default function CacheVisualizer({
             </button>
             <button
               className="btn"
+              onClick={finishTrace}
+              disabled={loading || !current || finished}
+              title="Jump to the final step and stop all playback"
+            >
+              <Flag size={14} /> Finish
+            </button>
+            <button
+              className="btn"
               onClick={() => {
                 setPlaying(false);
                 reset((r) => r + 1);
@@ -208,14 +233,17 @@ export default function CacheVisualizer({
 
         {current && (
           <TraceBoard
-            key={eventKey}
+            key={eventKey + (finished ? "-done" : "")}
             phase={phase}
-            onStep={moveTo}
+            onStep={(next) => {
+              setComplete(false);
+              moveTo(next);
+            }}
             config={config}
             event={current}
             playing={playing && !loading}
             speed={SPEEDS[speedIdx].rate}
-            onFinish={finish}
+            onFinish={advanceEvent}
             onPause={() => setPlaying(false)}
             position={position + 1}
             total={page.count}
@@ -230,7 +258,7 @@ export default function CacheVisualizer({
         <summary>Hardware details and cache contents</summary>
         {advanced && current && (
           <>
-            <SignalDiagrams eventKey={eventKey} speed={SPEEDS[speedIdx].rate}>
+            <SignalDiagrams eventKey={eventKey} speed={SPEEDS[speedIdx].rate} finished={finished}>
               <CpuDatapathDiagram {...details} />
               <h3>Cache and address translation</h3>
               <MemoryHierarchyDiagram {...details} />

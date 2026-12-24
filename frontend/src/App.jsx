@@ -70,6 +70,7 @@ export default function App() {
   const [tab, setTab] = useState("source");
   const [runId, setRunId] = useState(0);
   const [position, setPosition] = useState(0);
+  const statistics = React.useRef(null);
   const page = result?.playback;
   const step = position - (page?.offset || 0);
   const events = result?.visual_events || [];
@@ -94,6 +95,7 @@ export default function App() {
       }
     }
     setPosition(index);
+    return true;
   };
 
   useEffect(() => {
@@ -339,6 +341,9 @@ export default function App() {
                     {tab === "cache" && (
                       <CacheVisualizer
                         key={runId}
+                        onComplete={() => {
+                          if (statistics.current) statistics.current.open = true;
+                        }}
                         code={code}
                         l1dSets={result.l1d_sets}
                         visualEvents={events}
@@ -365,7 +370,7 @@ export default function App() {
                     )}
                   </motion.div>
                 </AnimatePresence>
-                <details className="more-trace">
+                <details className="more-trace" ref={statistics}>
                   <summary>Full run statistics</summary>
                   {result.truncated && <p role="status">Instruction limit reached. Results cover the captured prefix only.</p>}
                   <RankedLines result={result} />
